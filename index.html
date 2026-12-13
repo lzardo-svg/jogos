@@ -74,6 +74,8 @@ img.e { display: inline-block; width: 1em; height: 1em; vertical-align: middle; 
 #yay .in { position: absolute; left: 0; right: 0; top: 50%; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
 #yay .big { font-size: 28vmin; line-height: 32vmin; }
 #yay .txt { font-size: 10vmin; }
+.btn.got { background: #d5f2c8; }
+#back, .tile, .card, .btn, .choice, .thing, .lt, .pen, .trash, .cell, .paper, .glass, #yay .go { cursor: pointer; }
 #yay .go { display: inline-block; margin-top: 4vmin; padding: 0 8vmin; line-height: 16vmin; border-radius: 8vmin; background: #2f8f4e; color: #fff; font-size: 7vmin; }
 </style>
 </head>
@@ -174,17 +176,17 @@ img.e { display: inline-block; width: 1em; height: 1em; vertical-align: middle; 
   tap($('yay').getElementsByClassName('go')[0], function () { var f = again; clean(); if (f) { f(); } });
 
   /* distribui n itens em grade preenchendo a caixa */
-  function grid(items, box, square) {
+  function grid(items, box, square, loose) {
     var W = box.clientWidth, H = box.clientHeight, n = items.length, best = null, c, r, s;
     for (c = 1; c <= n; c++) {
-      r = Math.ceil(n / c); if (r * c !== n) { continue; }
+      r = Math.ceil(n / c); if (loose ? r * c - n >= c : r * c !== n) { continue; }
       s = Math.min(W / c, H / r); if (!best || s > best.s) { best = { c: c, r: r, s: s }; }
     }
     var gap = Math.min(W, H) * 0.025, w = square ? best.s : W / best.c, h = square ? best.s : H / best.r;
     var ox = (W - w * best.c) / 2, oy = (H - h * best.r) / 2;
     for (var i = 0; i < n; i++) {
       var st = items[i].style;
-      st.left = ox + (i % best.c) * w + gap / 2 + 'px'; st.top = oy + Math.floor(i / best.c) * h + gap / 2 + 'px';
+      st.left = ox + (i % best.c + (loose && Math.floor(i / best.c) === best.r - 1 ? (best.r * best.c - n) / 2 : 0)) * w + gap / 2 + 'px'; st.top = oy + Math.floor(i / best.c) * h + gap / 2 + 'px';
       st.width = w - gap + 'px'; st.height = h - gap + 'px';
       if (square) { st.fontSize = Math.floor((h - gap) * 0.78) + 'px'; st.lineHeight = Math.floor(h - gap) + 'px'; }
     }
@@ -747,6 +749,827 @@ img.e { display: inline-block; width: 1em; height: 1em; vertical-align: middle; 
     relayout = lay; set(gPet, capivara(false)); show(0);
   }
 
+  /* ---------- 10. looks (vestir os bonecos) ---------- */
+  var OUT = '#5b4050', lid = 0;
+  function O(d, c) { return P(d, c, 2.5, OUT); }
+  function tube(d, w, c) { return P(d, 'none', w + 5, OUT) + P(d, 'none', w, c); }
+  function clip(d, inner) { var id = 'k' + (lid++); return '<clipPath id="' + id + '"><path d="' + d + '"/></clipPath><g clip-path="url(#' + id + ')">' + inner + '</g>'; }
+  function bbox(d) {
+    var re = /(-?\d+\.?\d*)[ ,](-?\d+\.?\d*)/g, m, b = [999, 999, -999, -999];
+    while ((m = re.exec(d))) { var x = +m[1], y = +m[2]; if (x < b[0]) { b[0] = x; } if (y < b[1]) { b[1] = y; } if (x > b[2]) { b[2] = x; } if (y > b[3]) { b[3] = y; } }
+    return b;
+  }
+  var RAIN = ['#f0506a', '#ff9d42', '#ffd84d', '#62c26b', '#5aa9f0', '#9b75d8'];
+  function pat(d, kind, pc) {
+    if (!kind) { return ''; }
+    var b = bbox(d), x0 = b[0] - 12, y0 = b[1] - 12, x1 = b[2] + 12, y1 = b[3] + 12, s = '', x, y, r = 0, i, st;
+    if (kind === 'lis' || kind === 'vert') { for (i = (kind === 'lis' ? y0 : x0); i < (kind === 'lis' ? y1 : x1); i += 14) { s += kind === 'lis' ? '<rect x="' + x0 + '" y="' + i + '" width="' + (x1 - x0) + '" height="6" fill="' + pc + '"/>' : '<rect x="' + i + '" y="' + y0 + '" width="5" height="' + (y1 - y0) + '" fill="' + pc + '"/>'; } return s; }
+    if (kind === 'xad') {
+      for (i = y0; i < y1; i += 24) { s += '<rect x="' + x0 + '" y="' + i + '" width="' + (x1 - x0) + '" height="10" fill="' + pc + '" opacity=".45"/>' + P('M' + x0 + ' ' + (i + 17) + 'H' + x1, 'none', 1.5, pc); }
+      for (i = x0; i < x1; i += 24) { s += '<rect x="' + i + '" y="' + y0 + '" width="10" height="' + (y1 - y0) + '" fill="' + pc + '" opacity=".45"/>' + P('M' + (i + 17) + ' ' + y0 + 'V' + y1, 'none', 1.5, pc); }
+      return s;
+    }
+    if (kind === 'arco') { for (i = y0; i < y1; i += 9) { s += '<rect x="' + x0 + '" y="' + i + '" width="' + (x1 - x0) + '" height="9" fill="' + RAIN[(r++) % 6] + '"/>'; } return s; }
+    if (kind === 'tie') {
+      var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - 10, cs = pc.split(',');
+      for (i = Math.max(x1 - x0, y1 - y0); i > 4; i -= 11) { s += P(E(f1(cx), f1(cy), i, i * 0.8), cs[(r++) % cs.length], 0) ; }
+      return '<g opacity=".9">' + s + '</g>';
+    }
+    if (kind === 'jeans') { for (i = x0 - (y1 - y0); i < x1; i += 6) { s += P('M' + i + ' ' + y1 + 'L' + (i + (y1 - y0)) + ' ' + y0, 'none', 1, 'rgba(255,255,255,.18)'); } return s; }
+    st = { bol: 16, est: 24, cor: 22, flo: 26, onca: 18, paete: 9, glit: 20 }[kind];
+    for (y = y0; y < y1 + st; y += st) {
+      r++;
+      for (x = x0 + (r % 2 ? st / 2 : 0); x < x1 + st; x += st) {
+        if (kind === 'bol') { s += P(E(x, y, 3.6, 3.6), pc); }
+        else if (kind === 'est') { s += P(S(x, y, 6.5), pc); }
+        else if (kind === 'cor') { s += P(H(x, y, 6), pc); }
+        else if (kind === 'flo') { s += P(F(x, y, 8), pc) + P(E(x, y, 2.4, 2.4), '#ffe066'); }
+        else if (kind === 'onca') { s += P('M' + (x - 5) + ' ' + y + 'Q' + (x - 4) + ' ' + (y - 6) + ' ' + x + ' ' + (y - 5) + 'M' + (x + 4) + ' ' + (y - 3) + 'Q' + (x + 6) + ' ' + (y + 3) + ' ' + (x + 1) + ' ' + (y + 5), 'none', 2.6, pc) + P(E(x, y, 1.8, 1.8), pc); }
+        else if (kind === 'paete') { s += P(E(x, y, 3.4, 3.4), (r + x) % 3 ? pc : '#ffffff', 0) ; }
+        else { s += P(S(x, y, 3.5), pc); }
+      }
+    }
+    return kind === 'paete' ? '<g opacity=".75">' + s + '</g>' : s;
+  }
+  var SHADE = '<rect x="216" y="-20" width="120" height="440" fill="#2a1030" opacity=".07"/><path d="M60 -20H170Q160 200 170 420H60Z" fill="#fff" opacity=".1"/>';
+  function cloth(d, c, pt, pc, deco) { return P(d, c) + clip(d, pat(d, pt, pc) + SHADE) + P(d, 'none', 2.5, OUT) + (deco || ''); }
+  function feet(fn) { return fn(184) + fn(216); }
+
+  /* estampas no peito */
+  function deco(k) {
+    if (!k) { return ''; }
+    if (k === 'arco') { return P('M174 222 A26 26 0 0 1 226 222', 'none', 7, '#f0506a') + P('M181 222 A19 19 0 0 1 219 222', 'none', 7, '#ffd84d') + P('M188 222 A12 12 0 0 1 212 222', 'none', 7, '#5aa9f0') + P(E(176, 224, 9, 6) + E(224, 224, 9, 6), '#fff', 1.5, OUT); }
+    if (k === 'raio') { return O('M208 180 L186 212 H200 L192 238 L218 200 H203 L212 180 Z', '#ffd84d'); }
+    if (k === 'cor') { return O(H(200, 208, 19), '#f0385c') + P('M190 198 Q192 194 197 194', 'none', 3, 'rgba(255,255,255,.7)'); }
+    if (k === 'est') { return O(S(200, 210, 21), '#ffd84d'); }
+    if (k === 'gato') { return O('M184 200 L186 184 L194 194 H206 L214 184 L216 200 Q218 222 200 222 Q182 222 184 200 Z', '#fff') + P(E(193, 204, 2.5, 3) + E(207, 204, 2.5, 3), INK) + P('M197 211 L200 214 L203 211', 'none', 2, '#ff7fb0'); }
+    if (k === 'smile') { return O(E(200, 207, 18, 18), '#ffd84d') + P(E(194, 202, 2.5, 3.5) + E(206, 202, 2.5, 3.5), INK) + P('M191 211 Q200 220 209 211', 'none', 2.5, INK); }
+    if (k === 'flor') { return O(F(200, 207, 21), '#ff7fb0') + O(E(200, 207, 6, 6), '#ffd84d'); }
+    if (k === 'cereja') { return P('M190 200 Q198 180 210 184 M206 202 Q204 190 210 184', 'none', 2.5, '#3f7a3f') + O(E(189, 208, 9, 9) + E(207, 210, 9, 9), '#e8343c'); }
+    if (k === 'lua') { return O('M206 188 A20 20 0 1 0 214 226 A15 15 0 1 1 206 188 Z', '#ffe066') + P(S(214, 200, 4), '#fff'); }
+    if (k === 'uau') { return '<text x="200" y="218" font-size="26" font-weight="900" text-anchor="middle" fill="#fff" stroke="' + OUT + '" stroke-width="1.5">UAU!</text>'; }
+    if (k === 'nota') { return P('M194 222 V190 L214 186 V214', 'none', 4, INK) + P(E(189, 222, 6, 5) + E(209, 216, 6, 5), INK); }
+    return '';
+  }
+
+  /* corpo: as roupas usam estas medidas */
+  var ARM_L = 'M172 160 Q150 200 144 252', ARM_R = 'M228 160 Q250 200 256 252';
+  var SLV_L = 'M172 160 Q166 174 161 188', SLV_R = 'M228 160 Q234 174 239 188';
+  var LSL_L = 'M172 160 Q151 199 145 242', LSL_R = 'M228 160 Q249 199 255 242';
+  var BODY = 'M168 150 Q200 142 232 150 Q242 154 240 172 L236 266 H164 L160 172 Q158 154 168 150 Z';
+  var TOP_T = 'M166 148 Q200 140 234 148 Q245 152 243 172 L239 266 Q200 272 161 266 L157 172 Q155 152 166 148 Z';
+  var NECK = P('M186 146 Q200 160 214 146', 'none', 2.5, OUT);
+
+  /* blusas */
+  function tee(c, pt, pc, dk) { return tube(SLV_L, 30, c) + tube(SLV_R, 30, c) + cloth(TOP_T, c, pt, pc, deco(dk)) + NECK; }
+  function big(c, pt, pc, dk) { var d = 'M164 148 Q200 140 236 148 Q248 152 247 174 L246 282 Q200 290 154 282 L153 174 Q152 152 164 148 Z'; return tube('M172 160 Q163 178 156 196', 34, c) + tube('M228 160 Q237 178 244 196', 34, c) + cloth(d, c, pt, pc, deco(dk)) + NECK; }
+  function tank(c, pt, pc, dk) { return cloth('M176 150 L182 150 Q200 170 218 150 L224 150 Q236 170 240 182 L238 266 Q200 272 162 266 L160 182 Q164 170 176 150 Z', c, pt, pc, deco(dk)); }
+  function longt(c, pt, pc, dk) { return tube(LSL_L, 26, c) + tube(LSL_R, 26, c) + cloth(TOP_T, c, pt, pc, deco(dk)) + NECK; }
+  function turtle(c, pt, pc) { return longt(c, pt, pc) + O('M180 132 H220 V156 Q200 162 180 156 Z', c) + P('M182 140 H218 M182 148 H218', 'none', 1.5, 'rgba(0,0,0,.15)'); }
+  function crop(c, pt, pc, dk) { var d = 'M164 148 Q200 140 236 148 Q248 152 247 174 L244 232 Q200 240 156 232 L153 174 Q152 152 164 148 Z'; return tube(LSL_L, 30, c) + tube(LSL_R, 30, c) + cloth(d, c, pt, pc, deco(dk)) + O('M156 226 Q200 236 244 226 L244 240 Q200 250 156 240 Z', c) + NECK; }
+  function hoodie(c, c2, dk) { return O(E(200, 146, 44, 16), c) + longt(c, 0, 0, dk) + O('M176 232 H224 L230 260 H170 Z', c) + P('M192 150 L190 182 M208 150 L210 182', 'none', 3, c2) + P(E(190, 184, 3, 3) + E(210, 184, 3, 3), c2); }
+  function polo(c, c2) { return tee(c) + O('M184 146 L200 160 L190 170 Z', c2) + O('M216 146 L200 160 L210 170 Z', c2) + P('M200 160 V188', 'none', 2.5, OUT) + P(E(200, 170, 2.5, 2.5) + E(200, 180, 2.5, 2.5), '#fff'); }
+  function shirt(c, c2, pt, pc) { return longt(c, pt, pc) + O('M184 146 L200 160 L190 172 Z', '#fff') + O('M216 146 L200 160 L210 172 Z', '#fff') + O('M196 160 H204 L208 168 L200 212 L192 168 Z', c2); }
+  function bowtie(c, c2) { return longt(c) + O('M200 158 L182 148 V170 Z', c2) + O('M200 158 L218 148 V170 Z', c2) + O(E(200, 158, 5, 5), c2) + P(E(200, 196, 3, 3) + E(200, 226, 3, 3), OUT); }
+  function jersey(c, c2, num) { return tube(SLV_L, 30, c) + tube(SLV_R, 30, c) + tube('M162 184 L161 188', 30, c2) + tube('M238 184 L239 188', 30, c2) + cloth(TOP_T, c, 'vert', 'rgba(255,255,255,.18)') + O('M184 146 Q200 166 216 146 L222 148 Q200 176 178 148 Z', c2) + '<text x="200" y="236" font-size="50" font-weight="bold" text-anchor="middle" fill="' + c2 + '" stroke="' + OUT + '" stroke-width="2">' + num + '</text>'; }
+  function ruffle(c, pt, pc) { return tank(c, pt, pc) + O('M170 150 Q160 168 154 172 Q166 178 176 168 Z', c) + O('M230 150 Q240 168 246 172 Q234 178 224 168 Z', c) + P('M176 152 Q200 172 224 152', 'none', 4, '#fff'); }
+  function jacket(c, c2) { return longt(c) + P(E(190, 190, 4, 4) + E(210, 190, 4, 4) + E(190, 216, 4, 4) + E(210, 216, 4, 4) + E(190, 242, 4, 4) + E(210, 242, 4, 4), c2) + O(E(165, 152, 16, 7), c2) + O(E(235, 152, 16, 7), c2) + P('M172 156 L234 262', 'none', 7, c2); }
+  function labcoat(c, c2) { var d = 'M166 148 Q200 140 234 148 Q246 152 244 172 L250 318 Q200 326 150 318 L156 172 Q154 152 166 148 Z'; return tube(LSL_L, 28, c) + tube(LSL_R, 28, c) + cloth(d, c) + P('M200 160 V322 M180 148 L200 196 L220 148', 'none', 2.5, OUT) + O('M212 200 H234 V226 H212 Z', c) + P('M218 186 V208', 'none', 4, c2); }
+  function chefc(c, c2) { return longt(c) + O('M180 148 Q200 166 220 148 L224 160 Q200 180 176 160 Z', c2) + P(E(190, 196, 4, 4) + E(210, 196, 4, 4) + E(190, 222, 4, 4) + E(210, 222, 4, 4) + E(190, 248, 4, 4) + E(210, 248, 4, 4), OUT); }
+  function vest(c, c2) { return longt('#4a7bd0') + O('M168 150 L188 152 L196 268 Q180 270 162 266 L158 176 Q158 156 168 150 Z', c) + O('M232 150 L212 152 L204 268 Q220 270 238 266 L242 176 Q242 156 232 150 Z', c) + P('M160 214 H195 M205 214 H240 M161 240 H196 M204 240 H239', 'none', 6, c2); }
+  function pjtop(c, pt, pc) { return longt(c, pt, pc) + P('M200 150 V266', 'none', 2.5, OUT) + O('M184 146 L200 162 L188 172 Z', c) + O('M216 146 L200 162 L212 172 Z', c) + P(E(194, 190, 3, 3) + E(194, 220, 3, 3) + E(194, 250, 3, 3), '#fff'); }
+
+  /* casacos: ficam por cima da blusa ou do vestido */
+  var PANEL_L = 'M164 148 Q178 144 188 150 L194 276 Q176 280 154 274 L152 174 Q150 152 164 148 Z', PANEL_R = 'M236 148 Q222 144 212 150 L206 276 Q224 280 246 274 L248 174 Q250 152 236 148 Z';
+  function opencoat(c, c2, pt, pc, k) {
+    var s = tube(LSL_L, 29, c) + tube(LSL_R, 29, c) + cloth(PANEL_L, c, pt, pc) + cloth(PANEL_R, c, pt, pc);
+    if (k === 'jeans') { s += P('M160 196 H186 M214 196 H240 M190 152 L194 274 M210 152 L206 274', 'none', 1.6, c2) + O('M162 172 H184 V194 H162 Z M216 172 H238 V194 H216 Z', c) + P(E(173, 190, 2.5, 2.5) + E(227, 190, 2.5, 2.5), c2) + P('M141 236 H151 M249 236 H259', 'none', 2, c2) + O('M170 146 L188 150 L180 170 Z', c) + O('M230 146 L212 150 L220 170 Z', c); }
+    else if (k === 'bomber') { s += tube('M146 236 L145 242', 30, c2) + tube('M254 236 L255 242', 30, c2) + O('M154 262 L194 266 L194 278 Q176 282 154 278 Z M246 262 L206 266 L206 278 Q224 282 246 278 Z', c2) + O('M176 146 Q200 156 224 146 L222 154 Q200 164 178 154 Z', c2) + O('M218 200 L234 196 L236 206 L220 210 Z', c2); }
+    else if (k === 'blazer') { s += O('M172 148 L190 152 L192 210 L176 176 Z', c2) + O('M228 148 L210 152 L208 210 L224 176 Z', c2) + O('M220 222 H238 V230 H220 Z', c2); }
+    else if (k === 'couro') { s += O('M168 148 L188 150 L182 184 Z M232 148 L212 150 L218 184 Z', c) + P('M226 160 L212 230', 'none', 2.5, '#c9d3dc') + P(E(166, 166, 2.5, 2.5) + E(234, 166, 2.5, 2.5), '#c9d3dc'); }
+    else if (k === 'cardi') { s += P(E(188, 180, 3.5, 3.5) + E(189, 206, 3.5, 3.5) + E(190, 232, 3.5, 3.5) + E(191, 258, 3.5, 3.5), c2) + P('M152 266 L194 270 M206 270 L248 266', 'none', 5, c2); }
+    else if (k === 'kimono') { s = s.replace(/L194 276 Q176 280 154 274/, 'L196 300 Q176 306 150 300').replace(/L206 276 Q224 280 246 274/, 'L204 300 Q224 306 250 300'); s += P('M170 148 L192 296 M230 148 L208 296', 'none', 5, c2); }
+    else if (k === 'ziper') { s += O(E(200, 146, 42, 14), c) + P('M190 152 L194 274 M210 152 L206 274', 'none', 2, '#c9d3dc') + P('M190 156 L188 186 M210 156 L212 186', 'none', 2.5, c2); }
+    else if (k === 'roupao') { s = s.replace(/L194 276 Q176 280 154 274/, 'L198 318 Q176 324 150 318').replace(/L206 276 Q224 280 246 274/, 'L202 318 Q224 324 250 318'); s += P('M156 246 Q200 256 244 246', 'none', 7, c2) + P('M196 250 L188 282 M204 250 L214 280', 'none', 5, c2); }
+    return s;
+  }
+  function puffer(c, c2, vest) {
+    var d = 'M162 146 Q200 136 238 146 Q252 152 250 176 L248 280 Q200 290 152 280 L150 176 Q148 152 162 146 Z', s = '';
+    if (!vest) { s += tube(LSL_L, 34, c) + tube(LSL_R, 34, c) + P('M162 182 L154 190 M150 208 L160 210 M147 228 L158 230 M238 182 L246 190 M250 208 L240 210 M253 228 L242 230', 'none', 1.8, 'rgba(0,0,0,.2)'); }
+    return s + cloth(d, c) + P('M152 186 Q200 196 248 186 M151 214 Q200 224 249 214 M150 244 Q200 254 250 244', 'none', 2, 'rgba(0,0,0,.18)') + P('M200 142 V284', 'none', 3, c2) + O('M170 140 Q200 130 230 140 L232 152 Q200 162 168 152 Z', c);
+  }
+  function raincoat(c, c2) { var d = 'M164 146 Q200 138 236 146 Q248 152 246 174 L252 310 Q200 318 148 310 L154 174 Q152 152 164 146 Z'; return O('M158 150 Q150 116 172 106 Q200 128 228 106 Q250 116 242 150 Z', c) + tube(LSL_L, 28, c) + tube(LSL_R, 28, c) + cloth(d, c) + P(E(200, 180, 5, 5) + E(200, 214, 5, 5) + E(200, 248, 5, 5), c2); }
+
+  /* calças e saias */
+  function shorts(c, pt, pc) { return cloth('M160 240 H240 L244 304 H204 L200 282 L196 304 H156 Z', c, pt, pc); }
+  function denimshort(c) { return cloth('M160 240 H240 L246 300 H204 L200 280 L196 300 H154 Z', c, 'jeans') + P('M156 298 L160 304 L164 298 L168 304 L172 298 L176 304 L180 298 L184 304 L188 298 L192 304 M208 298 L212 304 L216 298 L220 304 L224 298 L228 304 L232 298 L236 304 L240 298 L244 304', 'none', 2, '#cfe0f5') + P('M172 250 Q180 260 190 250 M228 250 Q220 260 210 250', 'none', 1.6, '#f2c46d'); }
+  function bike(c, pt, pc) { return cloth('M162 240 H238 L236 300 H204 L200 284 L196 300 H164 Z', c, pt, pc); }
+  function pants(c, pt, pc) { return cloth('M160 240 H240 L236 354 H204 L200 286 L196 354 H164 Z', c, pt, pc); }
+  function jeans(c) { return cloth('M160 240 H240 L236 354 H204 L200 286 L196 354 H164 Z', c, 'jeans') + P('M174 252 Q182 262 190 252 M226 252 Q218 262 210 252 M200 244 V270', 'none', 2, '#ffd27a'); }
+  function wide(c, pt, pc) { return cloth('M160 240 H240 L250 356 H204 L200 286 L196 356 H150 Z', c, pt, pc) + P('M178 290 L172 354 M222 290 L228 354', 'none', 1.5, 'rgba(0,0,0,.15)'); }
+  function cargo(c, c2) { return pants(c) + O('M160 280 H178 V306 H160 Z M222 280 H240 V306 H222 Z', c) + P('M160 288 H178 M222 288 H240', 'none', 2, c2); }
+  function jogger(c, c2) { return cloth('M160 240 H240 L234 344 H206 L200 286 L194 344 H166 Z', c) + O('M166 340 H194 V354 H166 Z M206 340 H234 V354 H206 Z', c2) + P('M164 252 L168 340 M236 252 L232 340', 'none', 4, c2); }
+  function skirt(c, pt, pc) { return cloth('M164 240 H236 L256 312 Q200 324 144 312 Z', c, pt, pc); }
+  function pleat(c, pt, pc) { return cloth('M164 240 H236 L254 306 H146 Z', c, pt, pc) + P('M176 244 L166 306 M188 244 L184 306 M200 244 V306 M212 244 L216 306 M224 244 L234 306', 'none', 1.6, 'rgba(0,0,0,.25)'); }
+  function longskirt(c, pt, pc) { return cloth('M164 240 H236 L264 372 Q200 384 136 372 Z', c, pt, pc); }
+  function leggings(c, pt, pc) { return cloth('M162 240 H238 L228 358 H206 L200 290 L194 358 H172 Z', c, pt, pc); }
+  function tutu(c, c2) { var a = 'M162 244 Q200 236 238 244 L272 292 Q258 302 246 294 Q234 306 222 296 Q210 308 198 296 Q186 308 174 296 Q162 306 150 294 Q138 302 128 292 Z'; return O(a, c) + P(a.replace(/(\d+)\s(\d+)/g, function (m, x, y) { return x + ' ' + (+y - 12); }), c2, 2, OUT) + O('M162 236 H238 V250 H162 Z', c); }
+  function pjpants(c, pt, pc) { return cloth('M160 240 H240 L238 350 H204 L200 286 L196 350 H162 Z', c, pt, pc); }
+
+  /* vestidos e macacões */
+  function dress(c, pt, pc, len, sl, dk) {
+    var w = 56 + (len - 280) * 0.55, d = 'M168 148 Q200 140 232 148 Q242 152 240 172 L234 236 L' + f1(200 + w) + ' ' + len + ' Q200 ' + (len + 12) + ' ' + f1(200 - w) + ' ' + len + ' L166 236 L160 172 Q158 152 168 148 Z';
+    var s = sl === 'puff' ? O(E(165, 158, 17, 14), c) + O(E(235, 158, 17, 14), c) : sl === 'short' ? tube(SLV_L, 30, c) + tube(SLV_R, 30, c) : sl === 'long' ? tube(LSL_L, 26, c) + tube(LSL_R, 26, c) : '';
+    return s + cloth(d, c, pt, pc, deco(dk)) + NECK;
+  }
+  function belted(c, pt, pc, c2) { return dress(c, pt, pc, 318, 'short') + P('M164 236 Q200 244 236 236', 'none', 8, c2) + O(E(200, 240, 6, 6), '#ffd84d'); }
+  function teedress(c, pt, pc, dk) { return tube(SLV_L, 32, c) + tube(SLV_R, 32, c) + cloth('M164 148 Q200 140 236 148 Q248 152 246 176 L250 312 Q200 320 150 312 L154 176 Q152 152 164 148 Z', c, pt, pc, deco(dk)) + NECK; }
+  function layered(c, c2) { var s = '', i, cs = [c2, c, c2]; for (i = 2; i >= 0; i--) { var y = 300 + i * 22, w = 66 + i * 18; s += O('M' + (200 - w + 18) + ' ' + (y - 50) + ' H' + (200 + w - 18) + ' L' + (200 + w) + ' ' + y + ' Q200 ' + (y + 10) + ' ' + (200 - w) + ' ' + y + ' Z', cs[i]); } return s + cloth('M170 148 Q200 140 230 148 L236 244 H164 Z', c, 'paete', '#fff') + O(E(166, 154, 10, 8) + E(234, 154, 10, 8), c2); }
+  function gown(c, c2) { var s = dress(c, 'glit', '#fff', 374, 'puff') + P('M166 236 Q200 244 234 236', 'none', 9, c2), i; for (i = 0; i < 8; i++) { s += P(S(132 + i * 19, 352 - (i % 2) * 16, 6), c2); } return s + P('M108 366 Q200 392 292 366', 'none', 6, c2); }
+  function swim(c, pt, pc) { return cloth('M168 148 Q200 140 232 148 Q242 154 240 176 L236 256 Q222 262 212 284 H188 Q178 262 164 256 L160 176 Q158 154 168 148 Z', c, pt, pc) + NECK; }
+  function romper(c, pt, pc) { return tube(SLV_L, 30, c) + tube(SLV_R, 30, c) + cloth('M166 148 Q200 140 234 148 Q245 152 243 172 L242 300 H204 L200 284 L196 300 H158 L157 172 Q155 152 166 148 Z', c, pt, pc) + P('M158 236 Q200 244 242 236', 'none', 5, 'rgba(255,255,255,.7)') + NECK; }
+  function overall(c, under, uc) { return (under === 'long' ? longt(uc, 'lis', '#fff') : tee(uc, 'lis', '#fff')) + cloth('M172 176 H228 L240 300 H204 L200 280 L196 300 H160 Z', c, 'jeans') + P('M176 180 L170 150 M224 180 L230 150', 'none', 7, c) + P(E(178, 184, 4, 4) + E(222, 184, 4, 4), '#ffd84d') + O('M188 194 H212 V214 H188 Z', c); }
+  var SUIT = 'M166 148 Q200 140 234 148 Q245 152 243 172 L240 250 L236 354 H204 L200 290 L196 354 H164 L160 250 L157 172 Q155 152 166 148 Z';
+  function suit(c, c2, k) {
+    var s = tube(LSL_L, 26, c) + tube(LSL_R, 26, c) + cloth(SUIT, c) + NECK;
+    if (k === 'astro') { s += O('M160 244 H240 V258 H160 Z', '#c9d3dc') + O('M208 176 H230 V194 H208 Z', c2) + O(E(178, 186, 9, 9), '#6ab7f5') + O('M184 206 H216 V230 H184 Z', '#c9d3dc') + P(E(192, 218, 3, 3), '#e8517a') + P(E(208, 218, 3, 3), '#6fcf97'); }
+    else if (k === 'fogo') { s += P('M158 214 H242 M162 330 H198 M202 330 H238', 'none', 8, c2) + tube('M147 224 L146 226', 26, c2) + tube('M253 224 L254 226', 26, c2) + O('M160 244 H240 V256 H160 Z', '#2b2b3a'); }
+    else if (k === 'mec') { s += O('M182 180 H204 V200 H182 Z', c2) + P('M200 152 V250', 'none', 2.5, OUT) + O('M160 244 H240 V256 H160 Z', c2) + O('M208 290 H228 V312 H208 Z', c2); }
+    else if (k === 'heroi') { s += O(E(200, 196, 24, 24), c2) + O(S(200, 198, 17), c) + O('M160 244 H240 V258 H160 Z', c2); }
+    else if (k === 'gato') { s += O(E(200, 216, 26, 36), c2) + P('M236 300 Q276 300 270 250', 'none', 8, c); }
+    else if (k === 'pop') { s = tube(LSL_L, 26, c) + tube(LSL_R, 26, c) + cloth(SUIT, c, 'paete', c2) + P('M160 250 H240', 'none', 6, c2); }
+    else if (k === 'onesie') { s += O(E(200, 222, 28, 38), c2) + P(E(190, 180, 3, 3) + E(190, 204, 3, 3) + E(190, 228, 3, 3), '#fff'); }
+    else { s += P('M200 152 V250', 'none', 3, c2) + P('M158 200 H242', 'none', 7, c2); }
+    return s;
+  }
+  function kimono(c, c2) { return tube(LSL_L, 30, c) + tube(LSL_R, 30, c) + cloth(SUIT, c) + P('M176 148 L214 236 M224 148 L196 206', 'none', 3, OUT) + O('M160 236 H240 V250 H160 Z', c2) + P('M206 250 L214 282 M214 250 L226 278', 'none', 6, c2); }
+  function pinafore(c, pt, pc) { return tee('#ffffff') + cloth('M178 170 H222 V240 H178 Z', c, pt, pc) + P('M180 172 L172 150 M220 172 L228 150', 'none', 6, c) + cloth('M164 236 H236 L254 312 Q200 322 146 312 Z', c, pt, pc) + P(E(184, 178, 3, 3) + E(216, 178, 3, 3), '#ffd84d'); }
+  function caipira(c, pc, c2) { return dress(c, 'xad', pc, 330, 'puff') + O('M170 290 H186 V306 H170 Z', c2) + O('M218 262 H232 V276 H218 Z', '#ffd84d') + P('M140 330 Q170 344 200 338 Q230 344 260 330', 'none', 5, '#fff') + P('M180 152 Q200 170 220 152', 'none', 4, '#fff'); }
+
+  /* sapatos */
+  function shoeBase(x, c, top) { return O('M' + (x - 14) + ' ' + top + ' Q' + x + ' ' + (top - 6) + ' ' + (x + 14) + ' ' + top + ' L' + (x + 16) + ' 370 Q' + x + ' 377 ' + (x - 16) + ' 370 Z', c); }
+  function sneaker(c, c2) { return feet(function (x) { return shoeBase(x, c, 350) + P('M' + (x - 16) + ' 368 Q' + x + ' 376 ' + (x + 16) + ' 368', 'none', 4, c2) + P('M' + (x - 6) + ' 355 H' + (x + 6) + ' M' + (x - 6) + ' 361 H' + (x + 6), 'none', 2.5, c2); }); }
+  function hightop(c, c2) { return feet(function (x) { return shoeBase(x, c, 330) + O(E(x, 344, 6, 6), c2) + P('M' + (x - 16) + ' 368 Q' + x + ' 376 ' + (x + 16) + ' 368', 'none', 5, '#fff') + P('M' + (x - 5) + ' 334 H' + (x + 5) + ' M' + (x - 5) + ' 340 H' + (x + 5), 'none', 2, '#fff'); }); }
+  function chunky(c, c2) { return feet(function (x) { return O('M' + (x - 18) + ' 364 H' + (x + 18) + ' V380 Q' + x + ' 386 ' + (x - 18) + ' 380 Z', c2) + shoeBase(x, c, 348) + P('M' + (x - 6) + ' 354 H' + (x + 6) + ' M' + (x - 6) + ' 360 H' + (x + 6), 'none', 2.5, c2); }); }
+  function combat(c, c2) { return feet(function (x) { return O('M' + (x - 14) + ' 318 H' + (x + 14) + ' L' + (x + 16) + ' 370 Q' + x + ' 377 ' + (x - 16) + ' 370 Z', c) + O('M' + (x - 17) + ' 368 H' + (x + 17) + ' V378 H' + (x - 17) + ' Z', '#3a3a4a') + P('M' + (x - 6) + ' 326 L' + (x + 6) + ' 332 M' + (x + 6) + ' 326 L' + (x - 6) + ' 332 M' + (x - 6) + ' 338 L' + (x + 6) + ' 344 M' + (x + 6) + ' 338 L' + (x - 6) + ' 344', 'none', 2, c2); }); }
+  function clog(c) { return feet(function (x) { return shoeBase(x, c, 352) + P(E(x - 6, 358, 2.2, 2.2) + E(x, 356, 2.2, 2.2) + E(x + 6, 358, 2.2, 2.2) + E(x - 3, 364, 2.2, 2.2) + E(x + 3, 364, 2.2, 2.2), 'rgba(0,0,0,.25)') + P('M' + (x - 14) + ' 352 Q' + x + ' 336 ' + (x + 14) + ' 352', 'none', 3, c); }); }
+  function cleat(c, c2) { return sneaker(c, c2) + feet(function (x) { return P(E(x - 9, 376, 2.5, 3) + E(x, 378, 2.5, 3) + E(x + 9, 376, 2.5, 3), OUT); }); }
+  function boot(c, c2) { return feet(function (x) { return O('M' + (x - 14) + ' 312 H' + (x + 14) + ' L' + (x + 16) + ' 370 Q' + x + ' 377 ' + (x - 16) + ' 370 Z', c) + O('M' + (x - 16) + ' 306 H' + (x + 16) + ' V318 H' + (x - 16) + ' Z', c2); }); }
+  function sandal(c) { return feet(function (x) { return O(E(x, 372, 16, 5), c) + P('M' + (x - 13) + ' 356 L' + (x + 13) + ' 366 M' + (x + 13) + ' 356 L' + (x - 13) + ' 366', 'none', 4, c); }); }
+  function slide(c, c2) { return feet(function (x) { return O(E(x, 372, 16, 5), c2) + O('M' + (x - 14) + ' 356 H' + (x + 14) + ' V366 H' + (x - 14) + ' Z', c); }); }
+  function flat(c, c2) { return feet(function (x) { return shoeBase(x, c, 358) + P(E(x - 4, 359, 4, 3) + E(x + 4, 359, 4, 3), c2); }); }
+  function glitter(c) { return feet(function (x) { return shoeBase(x, c, 356) + P(S(x - 6, 364, 3) + S(x + 5, 362, 2.5) + S(x, 368, 2), '#fff'); }); }
+  function ballet(c, c2) { return feet(function (x) { return P('M' + (x - 9) + ' 358 L' + (x + 9) + ' 326 M' + (x + 9) + ' 358 L' + (x - 9) + ' 326', 'none', 3, c2); }) + flat(c, c2); }
+  function slipper(c, c2) { return feet(function (x) { return O(E(x, 364, 19, 12), c) + O(E(x - 7, 350, 4, 9), c) + O(E(x + 7, 350, 4, 9), c) + P(E(x - 7, 350, 2, 6) + E(x + 7, 350, 2, 6), c2) + P(E(x - 4, 362, 1.6, 1.6) + E(x + 4, 362, 1.6, 1.6), INK); }); }
+  function flipper(c) { return feet(function (x) { return O('M' + (x - 12) + ' 348 H' + (x + 12) + ' L' + (x + 22) + ' 384 Q' + x + ' 392 ' + (x - 22) + ' 384 Z', c) + P('M' + x + ' 356 V384', 'none', 2, OUT); }); }
+  function socks(c, c2, sh) { return feet(function (x) { return O('M' + (x - 12) + ' 316 H' + (x + 12) + ' V352 H' + (x - 12) + ' Z', c) + P('M' + (x - 12) + ' 322 H' + (x + 12) + ' M' + (x - 12) + ' 328 H' + (x + 12), 'none', 2.5, c2); }) + sneaker(sh || '#fff', c2); }
+  boot.over = combat.over = ballet.over = socks.over = true;
+
+  /* chapéus */
+  function cap(c, c2) { return O('M152 74 Q150 30 200 30 Q250 30 248 74 Z', c) + O('M146 74 Q200 64 254 74 Q256 86 246 86 Q200 78 154 86 Q144 86 146 74 Z', c2) + O(E(200, 31, 6, 4), c2); }
+  function flatcap(c, c2) { return O('M150 76 Q148 28 200 28 Q252 28 250 76 Z', c) + O('M140 70 H260 V84 H140 Z', c2) + P('M176 40 Q200 34 224 40', 'none', 2, 'rgba(255,255,255,.5)'); }
+  function bucket(c, pt, pc) { var d = 'M160 66 Q162 28 200 28 Q238 28 240 66 Z', e = 'M140 80 L160 62 H240 L260 80 Q200 92 140 80 Z'; return cloth(d, c, pt, pc) + cloth(e, c, pt, pc); }
+  function beanie(c, c2, ear) { var d = 'M150 78 Q148 26 200 26 Q252 26 250 78 Z'; return (ear ? O('M156 46 L158 16 L180 32 Z M244 46 L242 16 L220 32 Z', c) : O(E(200, 22, 13, 13), c2)) + cloth(d, c, 'lis', c2) + O('M146 68 H254 Q258 78 254 88 H146 Q142 78 146 68 Z', c2); }
+  function sunhat(c, c2) { return O(E(200, 60, 96, 18), c) + O('M156 60 Q158 18 200 18 Q242 18 244 60 Z', c) + O('M157 46 Q200 54 243 46 L244 58 Q200 66 156 58 Z', c2) + O(F(232, 50, 12), '#fff') + P(E(232, 50, 4, 4), '#ffd84d'); }
+  function straw(c2) { return O(E(200, 62, 96, 17), '#f2cf6b') + O('M154 62 Q156 16 200 16 Q244 16 246 62 Z', '#f2cf6b') + P('M110 60 L104 66 M128 72 L122 80 M272 72 L278 80 M290 60 L296 66 M170 30 L176 42 M220 26 L214 40', 'none', 2, '#c9a23a') + O('M155 48 Q200 56 245 48 L246 58 Q200 66 154 58 Z', c2) + P(S(250, 46, 7), '#fff'); }
+  function cowboy(c, c2) { return O('M100 64 Q120 84 200 80 Q280 84 300 64 Q290 90 200 92 Q110 90 100 64 Z', c) + O('M160 74 Q154 30 176 22 Q200 34 224 22 Q246 30 240 74 Z', c) + P('M158 64 Q200 72 242 64', 'none', 6, c2); }
+  function crown(c, c2) { return O('M158 52 L162 10 L182 32 L200 2 L218 32 L238 10 L242 52 Z', c) + P(E(200, 40, 6, 6), c2) + P(E(176, 42, 4.5, 4.5) + E(224, 42, 4.5, 4.5), '#6ab7f5'); }
+  function tiara(c, c2) { return O('M158 52 Q200 30 242 52 L234 56 Q200 42 166 56 Z', c) + O('M186 42 L200 12 L214 42 Z', c) + O('M166 50 L172 30 L182 46 Z', c) + O('M234 50 L228 30 L218 46 Z', c) + O(E(200, 32, 5, 6), c2); }
+  function party(c, c2) { var d = 'M170 54 L200 4 L230 54 Z'; return cloth(d, c, 'est', c2) + O(E(200, 6, 9, 9), c2) + P('M168 56 Q200 66 232 56', 'none', 4, c2); }
+  function bow(c, pt, pc) { return cloth('M224 52 L248 30 L252 68 Z', c, pt, pc) + cloth('M224 52 L196 36 L198 72 Z', c, pt, pc) + O(E(224, 52, 7, 7), c); }
+  function bigbow(c, pt, pc) { return cloth('M200 34 L166 10 Q156 30 166 50 Z', c, pt, pc) + cloth('M200 34 L234 10 Q244 30 234 50 Z', c, pt, pc) + O(E(200, 34, 9, 8), c) + O('M150 70 Q200 40 250 70 L250 78 Q200 48 150 78 Z', c); }
+  function turban(c, pt, pc) { return cloth('M148 82 Q146 26 200 26 Q254 26 252 82 Q226 62 200 66 Q174 62 148 82 Z', c, pt, pc) + O('M188 40 Q200 24 214 40 Q206 58 194 56 Z', c); }
+  function helmet(c, c2) { return O('M146 82 Q144 20 200 20 Q256 20 254 82 Q200 70 146 82 Z', c) + O('M136 82 Q200 66 264 82 Q266 92 254 92 Q200 82 146 92 Q134 92 136 82 Z', c) + O('M188 30 H212 V52 Q200 62 188 52 Z', c2); }
+  function hardhat(c) { return O('M150 78 Q148 26 200 26 Q252 26 250 78 Z', c) + O('M140 78 H260 Q264 88 256 90 H144 Q136 88 140 78 Z', c) + P('M200 28 V76', 'none', 8, '#e8b800'); }
+  function bikehelm(c, c2) { return O('M144 84 Q140 24 200 24 Q260 24 256 84 Q200 70 144 84 Z', c) + P('M170 32 L176 74 M200 26 V70 M230 32 L224 74', 'none', 5, c2) + P('M150 86 Q150 120 168 130 M250 86 Q250 120 232 130', 'none', 3, OUT); }
+  function chef(c) { return O('M164 58 Q138 36 158 16 Q164 -4 200 4 Q236 -4 242 16 Q262 36 236 58 Z', c) + O('M164 50 H236 V76 H164 Z', c) + P('M182 24 V50 M218 24 V50', 'none', 2, '#d0d6de'); }
+  function gradcap(c, c2) { return O('M164 52 V74 Q200 84 236 74 V52 Z', c) + O('M132 46 L200 22 L268 46 L200 70 Z', c) + P('M200 46 L248 56 V86', 'none', 3, c2) + O(E(248, 90, 5, 7), c2); }
+  function earmuffs(c, c2) { return P('M152 96 Q150 30 200 30 Q250 30 248 96', 'none', 7, c2) + O(E(149, 100, 15, 17), c) + O(E(251, 100, 15, 17), c); }
+  function headband(c, c2) { return O('M148 66 Q200 40 252 66 L252 80 Q200 54 148 80 Z', c) + P('M150 72 Q200 48 250 72', 'none', 3, c2); }
+  function ears(c, c2, tall) { var h = tall ? -8 : 20; return P('M152 70 Q200 34 248 70', 'none', 7, OUT) + O('M158 58 L' + (tall ? 166 : 160) + ' ' + h + ' L188 42 Z', c) + O('M242 58 L' + (tall ? 234 : 240) + ' ' + h + ' L212 42 Z', c) + P('M164 54 L' + (tall ? 169 : 164) + ' ' + (h + 10) + ' L180 44 Z', c2) + P('M236 54 L' + (tall ? 231 : 236) + ' ' + (h + 10) + ' L220 44 Z', c2); }
+  function wizard(c, c2) { return O(E(200, 58, 72, 13), c) + O('M150 58 L210 -6 L250 58 Z', c) + P(S(196, 34, 8) + S(224, 46, 6), c2) + P(E(184, 50, 3, 3), c2); }
+  function flowers(c, c2) { var s = '', i, a; for (i = 0; i < 7; i++) { a = Math.PI * (0.95 + i * 0.185); s += O(F(f1(200 + 52 * Math.cos(a)), f1(84 + 52 * Math.sin(a)), 13), i % 2 ? c : c2) + P(E(f1(200 + 52 * Math.cos(a)), f1(84 + 52 * Math.sin(a)), 4, 4), '#ffe066'); } return s; }
+  function beret(c) { return O('M146 66 Q150 24 204 24 Q256 26 254 64 Q200 50 146 66 Z', c) + P('M200 24 L204 12', 'none', 4, c); }
+  function bubble() { return P(E(200, 92, 66, 66), 'rgba(200,236,255,.32)', 3, '#9fb0c0') + P('M160 52 Q176 36 196 34', 'none', 6, 'rgba(255,255,255,.8)') + O('M150 150 Q200 166 250 150 L252 160 Q200 178 148 160 Z', '#c9d3dc'); }
+  function visor(c) { return O('M148 70 Q200 56 252 70 L252 80 Q200 66 148 80 Z', c) + O('M150 76 Q200 64 250 76 Q252 92 236 90 Q200 82 164 90 Q148 92 150 76 Z', c); }
+  function nightcap(c, pt, pc) { var d = 'M150 80 Q146 30 200 28 Q246 26 268 70 Q280 96 284 112 Q262 80 250 80 Z'; return cloth(d, c, pt, pc) + O(E(284, 116, 10, 10), '#fff') + O('M146 72 H254 Q258 80 254 88 H146 Q142 80 146 72 Z', '#fff'); }
+  function sleepmask(c) { return O('M154 56 Q178 44 200 56 Q222 44 246 56 Q252 70 238 74 Q220 76 200 66 Q180 76 162 74 Q148 70 154 56 Z', c) + P('M168 62 Q176 68 184 62 M216 62 Q224 68 232 62', 'none', 2.5, INK) + P('M150 60 L144 92 M250 60 L256 92', 'none', 3, c); }
+  bubble.top = true;
+
+  /* enfeites pequenos: rosto, pescoço, cabelo */
+  function shades(c) { return P(E(182, 100, 15, 11) + E(218, 100, 15, 11), 'rgba(30,30,50,.88)', 3, c) + P('M197 98 H203 M167 96 L152 92 M233 96 L248 92', 'none', 3, c) + P('M174 96 L180 92', 'none', 2.5, 'rgba(255,255,255,.7)'); }
+  function heartglass(c) { return P(H(182, 102, 15) + H(218, 102, 15), 'rgba(255,90,140,.75)', 3, c) + P('M196 96 H204 M168 94 L152 90 M232 94 L248 90', 'none', 3, c) + P('M174 96 L178 92', 'none', 2.5, 'rgba(255,255,255,.8)'); }
+  function starglass(c) { return P(S(182, 101, 17) + S(218, 101, 17), 'rgba(255,220,80,.7)', 3, c) + P('M197 98 H203 M166 96 L152 92 M234 96 L248 92', 'none', 3, c); }
+  function glasses(c) { return P(E(182, 100, 14, 12) + E(218, 100, 14, 12), 'rgba(255,255,255,.25)', 3.5, c) + P('M196 98 H204 M168 96 L152 92 M232 96 L248 92', 'none', 3, c); }
+  function phones(c, c2, cat) { return P('M150 100 Q146 28 200 28 Q254 28 250 100', 'none', 8, c) + (cat ? O('M158 46 L160 20 L180 36 Z M242 46 L240 20 L220 36 Z', c) + P('M164 40 L165 28 L174 36 Z M236 40 L235 28 L226 36 Z', c2) : '') + O(E(148, 104, 14, 18), c) + O(E(252, 104, 14, 18), c) + P(E(148, 104, 7, 10) + E(252, 104, 7, 10), c2); }
+  function mask(c) { return O('M158 96 Q180 82 200 94 Q220 82 242 96 Q246 110 232 114 Q214 116 200 106 Q186 116 168 114 Q154 110 158 96 Z', c) + P(E(182, 100, 5.5, 7) + E(218, 100, 5.5, 7), INK) + P(E(184, 97, 2, 2) + E(220, 97, 2, 2), '#fff'); }
+  function scarf(c, c2) { var d = 'M158 138 Q200 162 242 138 L246 158 Q200 182 154 158 Z', e = 'M212 160 L230 158 L236 216 L216 218 Z'; return cloth(d, c, 'lis', c2) + cloth(e, c, 'lis', c2); }
+  function bandana(c, pt, pc) { return cloth('M164 142 Q200 160 236 142 L200 196 Z', c, pt, pc); }
+  function necklace(c, c2) { return P('M174 146 Q200 184 226 146', 'none', 3, c) + O(H(200, 176, 8), c2); }
+  function beads() { var s = '', i, a; for (i = 0; i < 11; i++) { a = Math.PI * (0.12 + i * 0.076); s += O(E(f1(200 - 28 * Math.cos(a)), f1(146 + 26 * Math.sin(a)), 4.5, 4.5), RAIN[i % 6]); } return s; }
+  function pearls() { var s = '', i, a; for (i = 0; i < 11; i++) { a = Math.PI * (0.12 + i * 0.076); s += O(E(f1(200 - 28 * Math.cos(a)), f1(146 + 26 * Math.sin(a)), 4, 4), '#fff'); } return s; }
+  function clips(c, c2) { return O('M160 62 L176 54 L178 62 L162 70 Z', c) + O('M166 76 L182 70 L183 77 L167 83 Z', c2) + O(S(232, 58, 8), c) + O(H(244, 74, 6), c2); }
+  function stickers() { return P(S(166, 118, 6) + S(236, 118, 6), '#ffd84d', 1.5, '#e8a800') + P(H(174, 128, 4) + H(228, 128, 4), '#ff5f93') + P(S(250, 80, 3), '#fff'); }
+  function freckles() { return P(E(170, 110, 1.8, 1.8) + E(176, 114, 1.8, 1.8) + E(164, 113, 1.8, 1.8) + E(230, 110, 1.8, 1.8) + E(224, 114, 1.8, 1.8) + E(236, 113, 1.8, 1.8), '#7a3a1e') + P('M168 124 Q172 120 176 124 M224 124 Q228 120 232 124', 'none', 0); }
+  function stache() { return P('M200 116 Q188 108 180 116 Q186 124 200 118 Q214 124 220 116 Q212 108 200 116 Z', '#3b2a20') + P(E(166, 112, 1.8, 1.8) + E(172, 116, 1.8, 1.8) + E(228, 112, 1.8, 1.8) + E(234, 116, 1.8, 1.8), '#7a3a1e'); }
+  function medal(c) { return P('M184 146 L200 192 L216 146', 'none', 7, c) + O(E(200, 202, 13, 13), '#ffcf33') + P(S(200, 203, 7), '#e8a800'); }
+  function stetho() { return P('M178 146 Q172 206 196 216 Q220 206 222 146', 'none', 4, '#3a4a5a') + O(E(196, 222, 8, 8), '#c9d3dc'); }
+  function bracelets(c) { return P('M136 244 Q144 250 152 244 M136 238 Q144 244 152 238', 'none', 4, c) + O('M248 240 H264 V252 H248 Z', '#2b2b3a') + P(E(256, 246, 4, 4), '#9fe3ff'); }
+
+  /* bolsas e coisas na mão (parte antes de "|" fica atrás do corpo) */
+  function bag(c, c2) { return P('M230 150 L262 238', 'none', 4, c2) + O('M240 236 H284 L288 278 H236 Z', c) + O('M256 236 H268 V248 H256 Z', c2); }
+  function crossbag(c, c2, pt, pc) { return P('M176 150 L262 236', 'none', 5, c2) + cloth('M246 230 Q266 222 286 230 L288 262 Q266 272 244 262 Z', c, pt, pc) + O(E(266, 236, 5, 4), c2); }
+  function fanny(c, c2) { return P('M172 156 L232 248', 'none', 6, c2) + O('M190 186 Q214 176 238 186 L236 208 Q214 218 192 208 Z', c) + P('M196 196 Q214 190 232 196', 'none', 2, c2); }
+  function minipack(c, c2) { return O('M162 156 Q162 140 180 140 H220 Q238 140 238 156 V244 H162 Z', c) + '|' + P('M178 150 L176 232 M222 150 L224 232', 'none', 7, c2); }
+  function backpack(c, c2) { return O('M154 160 Q154 146 170 146 H230 Q246 146 246 160 V266 H154 Z', c) + '|' + P('M176 150 L174 252 M224 150 L226 252', 'none', 8, c2); }
+  function skate(c, c2) { return '<g transform="rotate(-12 276 270)">' + O('M262 196 Q262 184 276 184 Q290 184 290 196 V344 Q290 356 276 356 Q262 356 262 344 Z', c) + P('M266 200 V340', 'none', 4, c2) + O(E(262, 220, 5, 8) + E(290, 220, 5, 8) + E(262, 320, 5, 8) + E(290, 320, 5, 8), '#fff8c9') + '</g>'; }
+  function scooter(c) { return P('M276 176 L292 360', 'none', 7, c) + P('M262 176 H292', 'none', 6, '#3a3a4a') + O('M230 358 H300 V368 H230 Z', c) + O(E(236, 372, 9, 9) + E(296, 372, 9, 9), '#3a3a4a'); }
+  function balloon(c) { return P('M143 252 Q126 200 116 128', 'none', 2, OUT) + O(E(114, 96, 25, 31), c) + O('M110 126 H118 L120 132 H108 Z', c) + P('M102 80 Q106 72 114 70', 'none', 4, 'rgba(255,255,255,.6)'); }
+  function heartballoon(c) { return P('M143 252 Q126 200 116 128', 'none', 2, OUT) + O(H(114, 100, 28), c) + P('M100 86 Q104 80 110 80', 'none', 4, 'rgba(255,255,255,.6)'); }
+  function wand(c) { return P('M258 258 L284 196', 'none', 5, '#b07a4a') + O(S(288, 186, 18), c) + P(S(306, 166, 4) + S(270, 168, 3), c); }
+  function teddy(c) { return O(E(268, 270, 20, 22), c) + O(E(268, 236, 17, 16), c) + O(E(254, 224, 7, 7) + E(282, 224, 7, 7), c) + P(E(262, 234, 2, 2.4) + E(274, 234, 2, 2.4), INK) + O(E(268, 242, 7, 5), '#f6e1c8') + P(E(268, 240, 2.4, 1.8), INK) + O(E(268, 276, 9, 10), '#f6e1c8') + O('M260 254 L268 260 L276 254 L276 264 L268 260 L260 264 Z', '#ff5f93'); }
+  function camera(c) { return P('M174 150 L250 238', 'none', 3, '#3a3a4a') + O('M240 232 H286 Q290 232 290 236 V268 H236 V236 Q236 232 240 232 Z', c) + O(E(262, 252, 10, 10), '#3a3a4a') + P(E(262, 252, 5, 5), '#9fe3ff') + O('M276 238 H284 V244 H276 Z', '#fff'); }
+  function bottle(c) { return O('M262 220 H282 V276 Q282 282 276 282 H268 Q262 282 262 276 Z', c) + O('M266 210 H278 V220 H266 Z', '#fff') + P('M262 240 H282', 'none', 4, 'rgba(255,255,255,.6)'); }
+  function icecream(c) { return O('M258 244 L268 280 L278 244 Z', '#e9a552') + O(E(268, 236, 12, 11), c) + O(E(268, 222, 9, 8), '#fff2e0') + P(E(268, 212, 3, 3), '#e8343c'); }
+  function umbrella(c, pt, pc) { var d = 'M190 40 Q270 -2 350 40 Q330 34 316 42 Q300 32 286 42 Q270 32 256 42 Q240 32 226 42 Q210 32 190 40 Z'; return P('M268 26 L262 256', 'none', 3.5, '#3a3a4a') + cloth(d, c, pt, pc); }
+  function pail(c) { return P('M128 262 Q143 234 158 262', 'none', 3, OUT) + O('M124 262 H162 L156 300 H130 Z', c) + P('M126 272 H160', 'none', 3, 'rgba(255,255,255,.6)'); }
+  function beachball() { return O(E(268, 262, 24, 24), '#fff') + P('M268 238 A24 24 0 0 0 244 262 H268 Z', '#f0506a') + P('M292 262 A24 24 0 0 1 268 286 V262 Z', '#2878c8') + P('M268 238 A24 24 0 0 1 292 262 H268 Z', '#ffd84d') + P(E(268, 262, 24, 24), 'none', 2.5, OUT) + P(E(268, 262, 5, 5), '#fff', 2, OUT); }
+  function surf(c, c2) { return O('M266 120 Q290 120 292 200 Q294 320 270 380 Q248 320 250 200 Q250 120 266 120 Z', c) + P('M270 130 Q276 250 270 370', 'none', 4, c2) + '|'; }
+  function soccer() { return O(E(266, 352, 22, 22), '#fff') + P('M266 344 L274 350 L271 359 H261 L258 350 Z', INK) + P('M266 344 V332 M274 350 L286 346 M271 359 L278 370 M261 359 L254 370 M258 350 L246 346', 'none', 2, INK); }
+  function book(c, c2) { return O('M118 238 H160 V284 H118 Z', c) + P('M139 238 V284', 'none', 2.5, OUT) + P('M124 250 H134 M124 258 H134 M144 250 H154 M144 258 H154', 'none', 2.5, c2); }
+  function pencil(c) { return O('M262 270 L292 168 L306 172 L276 274 Z', c) + O('M292 168 L306 172 L304 158 Z', '#f6d2a6') + P('M262 270 L276 274', 'none', 8, '#ff9db8'); }
+  function cape(c, c2) { return O('M170 150 Q148 262 126 364 Q200 386 274 364 Q252 262 230 150 Z', c) + '|' + P('M172 150 Q200 166 228 150', 'none', 6, c) + O(E(200, 154, 8, 7), c2); }
+  function wings(c) { return P(E(146, 178, 46, 26, -30) + E(254, 178, 46, 26, 30) + E(156, 226, 32, 18, 30) + E(244, 226, 32, 18, -30), c, 2.5, OUT) + '|'; }
+  function mittens(c) { return O(E(144, 260, 14, 14), c) + O(E(256, 260, 14, 14), c) + O(E(156, 250, 6, 7), c) + O(E(244, 250, 6, 7), c) + P('M132 248 H156 M244 248 H268', 'none', 4, '#fff'); }
+  function trophy() { return O('M248 196 H292 Q292 236 270 240 Q248 236 248 196 Z', '#ffcf33') + P('M248 204 Q236 206 240 218 Q244 226 252 226 M292 204 Q304 206 300 218 Q296 226 288 226', 'none', 3, '#e8a800') + O('M264 240 H276 V254 H264 Z', '#ffcf33') + O('M254 254 H286 V264 H254 Z', '#b07a4a'); }
+  function gift(c, c2) { return O('M120 240 H166 V284 H120 Z', c) + P('M143 240 V284 M120 260 H166', 'none', 6, c2) + O(E(135, 236, 8, 5) + E(151, 236, 8, 5), c2); }
+  function micro(c) { return P('M262 262 L268 210', 'none', 9, c || '#3a3a4a') + O(E(269, 200, 12, 12), '#c9d3dc') + P('M260 196 H278 M260 204 H278', 'none', 1.5, OUT); }
+  function guitar(c) { return '<g transform="rotate(-30 250 250)">' + O(E(250, 280, 28, 24) + E(250, 244, 20, 18), c) + P(E(250, 262, 7, 7), INK) + P('M250 240 V150', 'none', 8, '#8a5a33') + O('M244 140 H256 V156 H244 Z', '#3a3a4a') + '</g>'; }
+  function palette() { return O('M110 262 Q112 236 140 236 Q168 238 164 260 Q160 270 148 266 Q140 282 124 280 Q108 276 110 262 Z', '#e9b684') + P(E(126, 250, 5, 5), '#e8517a') + P(E(142, 246, 5, 5), '#2878c8') + P(E(156, 252, 5, 5), '#ffd84d') + P(E(124, 266, 5, 5), '#6fcf97'); }
+  function spoon() { return P('M258 262 L272 196', 'none', 6, '#b07a4a') + O(E(274, 184, 9, 14, 12), '#c98a52'); }
+  function wrench() { return P('M258 262 L276 206', 'none', 9, '#9aa6b2') + O('M268 190 Q276 178 290 184 L282 196 L290 204 Q296 192 290 184 Q300 206 280 212 Z', '#9aa6b2'); }
+  function bouquet() { return O('M132 290 L120 256 H166 L154 290 Z', '#fff2f7') + O(F(130, 248, 11), '#ff7fb0') + O(F(152, 246, 11), '#b58ae6') + O(F(141, 232, 11), '#ffd84d') + P(E(130, 248, 3, 3) + E(152, 246, 3, 3) + E(141, 232, 3, 3), '#fff'); }
+  function ribbon(c) { return P('M258 260 L276 204', 'none', 4, '#8a5a33') + P('M276 204 Q320 180 300 150 Q276 120 250 150 Q228 180 270 186 Q320 190 312 236 Q306 264 284 262', 'none', 7, c); }
+  function shovel(c) { return P('M258 262 L270 214', 'none', 5, c) + O('M262 214 L280 218 L278 196 Q270 188 264 196 Z', c); }
+  function corn() { return O('M260 270 Q256 230 268 210 Q280 230 276 270 Z', '#ffd84d') + P('M262 232 H274 M261 244 H275 M261 256 H275 M268 214 V268', 'none', 1.5, '#e8b800') + O('M258 270 Q248 240 256 226 Q262 250 268 272 Z M278 270 Q288 240 280 226 Q274 250 268 272 Z', '#7cc34f'); }
+  function popcorn() { return O('M252 236 H284 L280 282 H256 Z', '#fff') + P('M258 238 L260 280 M268 238 V280 M278 238 L276 280', 'none', 4, '#e8343c') + O(E(258, 232, 7, 6) + E(270, 228, 8, 7) + E(281, 232, 7, 6), '#fff6d0'); }
+  function pillow(c, pt, pc) { return cloth('M232 226 Q262 218 292 226 Q298 252 292 278 Q262 286 232 278 Q226 252 232 226 Z', c, pt, pc); }
+
+  var NAMES = [[tee, 'camiseta'], [big, 'camiseta larga'], [tank, 'regata'], [longt, 'blusa'], [turtle, 'blusa de gola alta'], [crop, 'blusa curtinha'], [hoodie, 'moletom'], [polo, 'camisa polo'], [shirt, 'camisa'], [bowtie, 'gravata borboleta'],
+    [jersey, 'camisa do time'], [ruffle, 'blusa de babado'], [jacket, 'casaca'], [labcoat, 'jaleco'], [chefc, 'roupa de cozinheiro'], [vest, 'colete'], [pjtop, 'blusa de pijama'],
+    [opencoat, 'jaqueta'], [puffer, 'jaqueta fofinha'], [raincoat, 'capa de chuva'],
+    [shorts, 'shorts'], [denimshort, 'shorts jeans'], [bike, 'bermuda de ciclista'], [pants, 'calça'], [jeans, 'calça jeans'], [wide, 'pantalona'], [cargo, 'calça cargo'], [jogger, 'calça de moletom'],
+    [skirt, 'saia'], [pleat, 'saia pregueada'], [longskirt, 'saia longa'], [leggings, 'legging'], [tutu, 'saia de tule'], [pjpants, 'calça de pijama'],
+    [dress, 'vestido'], [belted, 'vestido com cinto'], [teedress, 'vestido camiseta'], [layered, 'vestido de camadas'], [gown, 'vestido de festa'], [swim, 'maiô'], [romper, 'macaquinho'], [overall, 'jardineira'],
+    [suit, 'macacão'], [kimono, 'quimono'], [pinafore, 'vestido jardineira'], [caipira, 'vestido caipira'],
+    [sneaker, 'tênis'], [hightop, 'tênis de cano alto'], [chunky, 'tênis plataforma'], [combat, 'coturno'], [clog, 'babuche'], [cleat, 'chuteira'], [boot, 'bota'], [sandal, 'sandália'], [slide, 'chinelo'],
+    [flat, 'sapatilha'], [glitter, 'sapatilha de brilho'], [ballet, 'sapatilha de balé'], [slipper, 'pantufa'], [flipper, 'pé de pato'], [socks, 'meião com tênis'],
+    [cap, 'boné'], [flatcap, 'boné de aba reta'], [bucket, 'chapéu bucket'], [beanie, 'gorro'], [sunhat, 'chapéu de sol'], [straw, 'chapéu de palha'], [cowboy, 'chapéu de caubói'], [crown, 'coroa'], [tiara, 'tiara'],
+    [party, 'chapéu de festa'], [bow, 'laço'], [bigbow, 'tiara de laço'], [turban, 'turbante'], [helmet, 'capacete'], [hardhat, 'capacete'], [bikehelm, 'capacete'], [chef, 'chapéu de cozinheiro'],
+    [gradcap, 'chapéu de formatura'], [earmuffs, 'protetor de orelha'], [headband, 'faixa'], [ears, 'orelhinhas'], [wizard, 'chapéu de mago'], [flowers, 'coroa de flores'], [beret, 'boina'],
+    [bubble, 'capacete de astronauta'], [visor, 'viseira'], [nightcap, 'touca de dormir'], [sleepmask, 'máscara de dormir'],
+    [shades, 'óculos de sol'], [heartglass, 'óculos de coração'], [starglass, 'óculos de estrela'], [glasses, 'óculos'], [phones, 'fone de ouvido'], [mask, 'máscara'], [scarf, 'cachecol'], [bandana, 'lenço'],
+    [necklace, 'colar'], [beads, 'colar de miçangas'], [pearls, 'colar de pérolas'], [clips, 'presilhas'], [stickers, 'adesivos de brilho'], [freckles, 'pintinhas'], [stache, 'bigode pintado'], [medal, 'medalha'],
+    [stetho, 'estetoscópio'], [bracelets, 'pulseiras e relógio'],
+    [bag, 'bolsa'], [crossbag, 'bolsa transversal'], [fanny, 'pochete'], [minipack, 'mochilinha'], [backpack, 'mochila'], [skate, 'skate'], [scooter, 'patinete'], [balloon, 'balão'], [heartballoon, 'balão de coração'],
+    [wand, 'varinha'], [teddy, 'ursinho'], [camera, 'câmera'], [bottle, 'garrafinha'], [icecream, 'sorvete'], [umbrella, 'guarda-chuva'], [pail, 'baldinho'], [beachball, 'bola de praia'], [surf, 'prancha'],
+    [soccer, 'bola'], [book, 'livro'], [pencil, 'lápis'], [cape, 'capa'], [wings, 'asas'], [mittens, 'luvas'], [trophy, 'troféu'], [gift, 'presente'], [micro, 'microfone'], [guitar, 'violão'],
+    [palette, 'paleta de pintor'], [spoon, 'colher de pau'], [wrench, 'chave inglesa'], [bouquet, 'buquê'], [ribbon, 'fita'], [shovel, 'pazinha'], [corn, 'milho'], [popcorn, 'pipoca'], [pillow, 'travesseiro']];
+  NAMES.forEach(function (n) { n[0].nm = n[1]; });
+  var BOX = { top: '110 120 180 200', coat: '100 116 200 210', bottom: '126 228 148 148', dress: '70 124 260 264', shoes: '146 296 108 96', hat: '110 -12 180 132', acc: '130 40 140 140', bag: '100 120 220 220' };
+  [[shades, '140 70 120 60'], [heartglass, '140 70 120 60'], [starglass, '140 70 120 60'], [glasses, '140 70 120 60'], [mask, '146 72 108 56'], [scarf, '142 126 116 100'], [bandana, '150 130 100 80'], [necklace, '160 136 80 64'],
+    [beads, '160 136 80 64'], [pearls, '160 136 80 64'], [medal, '166 140 68 80'], [stetho, '160 140 80 90'], [clips, '150 40 110 56'], [phones, '130 14 140 120'], [stickers, '150 60 110 80'], [freckles, '150 70 100 70'], [stache, '160 90 80 50'], [bracelets, '128 226 144 36'],
+    [bag, '220 140 80 150'], [crossbag, '170 140 130 140'], [fanny, '166 150 80 80'], [minipack, '150 136 100 120'], [balloon, '74 60 96 200'], [heartballoon, '74 60 96 200'], [wand, '236 150 90 116'], [pail, '112 226 62 80'],
+    [beachball, '238 232 60 60'], [soccer, '238 324 56 56'], [book, '108 226 64 64'], [pencil, '250 150 64 130'], [cape, '110 140 180 250'], [wings, '90 130 220 130'], [backpack, '140 140 120 132'], [mittens, '120 226 160 60'],
+    [trophy, '230 186 80 84'], [gift, '110 222 66 66'], [micro, '240 180 56 90'], [palette, '104 228 66 58'], [spoon, '240 166 56 100'], [wrench, '240 176 64 90'], [bouquet, '110 216 66 80'], [ribbon, '232 130 100 140'],
+    [shovel, '240 180 52 90'], [skate, '230 170 100 200'], [scooter, '220 160 100 220'], [teddy, '240 210 60 90'], [camera, '200 150 100 130'], [bottle, '250 200 46 90'], [icecream, '248 200 40 90'], [umbrella, '180 -4 180 270'],
+    [surf, '240 110 70 280'], [guitar, '200 150 120 170'], [corn, '244 200 50 80'], [popcorn, '244 216 50 70'], [pillow, '220 210 84 84'],
+    [sunhat, '96 6 208 80'], [straw, '96 0 208 90'], [cowboy, '94 10 212 90'], [bubble, '130 22 140 150'], [earmuffs, '126 24 148 100'], [bow, '190 24 66 56'], [flowers, '136 22 128 80'], [nightcap, '136 16 160 110'], [sleepmask, '138 36 124 70']].forEach(function (b) { b[0].bx = b[1]; });
+
+  /* cabelos: estilo -> partes de trás e da frente */
+  function hairParts(st) {
+    var b = [], f = [], i, a, s = '';
+    if (st === 'liso') { b = ['M148 92 Q146 38 200 38 Q254 38 252 92 L258 198 Q228 208 200 202 Q172 208 142 198 Z']; f = ['M150 96 Q146 40 200 38 Q254 40 250 96 Q240 70 222 62 Q206 78 176 74 Q160 80 150 96 Z']; }
+    else if (st === 'ondas') { b = ['M148 92 Q140 38 200 36 Q260 38 252 92 Q268 120 256 146 Q272 172 254 200 Q230 214 214 200 Q200 212 186 200 Q170 214 146 200 Q128 172 144 146 Q132 120 148 92 Z']; f = ['M150 98 Q144 40 200 38 Q256 40 250 98 Q244 70 228 60 Q214 82 196 70 Q176 84 158 78 Q152 86 150 98 Z']; }
+    else if (st === 'rabo') { b = ['M228 40 Q262 30 270 70 Q286 130 266 196 Q256 210 250 196 Q262 130 236 70 Z']; f = ['M150 96 Q146 38 202 36 Q254 38 250 96 Q246 72 226 58 Q190 76 156 82 Q152 88 150 96 Z']; }
+    else if (st === 'coque') { b = ['M168 28 A32 28 0 1 1 232 28 A32 28 0 1 1 168 28 Z']; f = ['M150 94 Q146 40 200 38 Q254 40 250 94 Q238 62 200 58 Q162 62 150 94 Z']; }
+    else if (st === 'puffs') { b = [E(148, 56, 27, 27), E(252, 56, 27, 27)]; f = ['M150 92 Q148 42 200 40 Q252 42 250 92 Q240 64 200 62 Q160 64 150 92 Z']; }
+    else if (st === 'black') { for (i = 0; i < 14; i++) { a = Math.PI * 2 * i / 14; s += E(f1(200 + 66 * Math.cos(a)), f1(84 + 58 * Math.sin(a)), 20, 20); } b = [s, E(200, 84, 70, 62)]; f = ['M150 92 Q150 46 200 46 Q250 46 250 92 Q236 70 200 70 Q164 70 150 92 Z']; }
+    else if (st === 'trancas') { for (i = 0; i < 5; i++) { s += E(148, 120 + i * 18, 11, 10) + E(252, 120 + i * 18, 11, 10); } b = [s]; f = ['M150 96 Q146 40 200 38 Q254 40 250 96 Q234 64 200 60 Q166 64 150 96 Z']; }
+    else if (st === 'marias') { b = ['M150 80 Q118 100 124 160 Q128 186 140 192 Q138 150 156 110 Z', 'M250 80 Q282 100 276 160 Q272 186 260 192 Q262 150 244 110 Z']; f = ['M150 96 Q146 40 200 38 Q254 40 250 96 Q234 64 200 60 Q166 64 150 96 Z']; }
+    else if (st === 'chanel') { b = ['M146 92 Q144 38 200 38 Q256 38 254 92 L258 144 Q236 150 226 142 H174 Q164 150 142 144 Z']; f = ['M150 88 Q148 38 200 38 Q252 38 250 88 Q246 76 238 78 H162 Q154 76 150 88 Z']; }
+    else if (st === 'curto') { f = ['M149 94 Q144 38 200 38 Q256 38 251 94 Q246 72 234 64 Q214 74 196 64 Q176 74 160 70 Q153 80 149 94 Z']; }
+    else if (st === 'topete') { f = ['M150 92 Q144 46 186 34 Q206 14 236 30 Q258 44 252 92 Q244 66 222 62 Q196 70 174 62 Q156 70 150 92 Z']; }
+    else { for (i = 0; i <= 8; i++) { a = Math.PI * (1.08 + i * 0.105); s += E(f1(200 + 47 * Math.cos(a)), f1(90 + 47 * Math.sin(a)), 13, 13); } f = ['M150 94 Q148 44 200 44 Q252 44 250 94 Q238 74 200 72 Q162 74 150 94 Z', s]; }
+    return { b: b, f: f };
+  }
+  function hairSvg(st, h, tip, back) {
+    var p = hairParts(st), parts = back ? p.b : p.f, s = '';
+    parts.forEach(function (d) { s += O(d, h) + (tip && back ? clip(d, '<rect x="100" y="150" width="200" height="120" fill="' + tip + '"/>') + P(d, 'none', 2.5, OUT) : '') + (back ? '' : clip(d, '<path d="M160 50 Q180 40 196 44" fill="none" stroke="#fff" stroke-width="5" opacity=".25"/>')); });
+    if (!back && tip && !p.b.length) { s += clip(parts[0], '<rect x="100" y="20" width="200" height="30" fill="' + tip + '"/>') + P(parts[0], 'none', 2.5, OUT); }
+    if (!back && st === 'rabo') { s += O(E(240, 52, 7, 7), tip || '#ff7fb0'); }
+    if (!back && st === 'puffs') { s += P(E(166, 74, 8, 4) + E(234, 74, 8, 4), tip || '#ff7fb0'); }
+    if (back && st === 'trancas') { s += O(E(148, 210, 7, 5), tip || '#6fcf97') + O(E(252, 210, 7, 5), tip || '#6fcf97'); }
+    if (!back && st === 'coque') { s += O('M182 54 Q200 46 218 54 L216 60 Q200 54 184 60 Z', tip || '#ff7fb0'); }
+    if (!back && st === 'marias') { s += O(E(152, 92, 6, 6) + E(248, 92, 6, 6), tip || '#ffd84d'); }
+    return s;
+  }
+  function face(d) {
+    var s = d.s;
+    return O(E(151, 98, 9, 11), s) + O(E(249, 98, 9, 11), s) + O(E(200, 92, 50, 50), s) + clip(E(200, 92, 50, 50), '<rect x="214" y="30" width="60" height="140" fill="#2a1030" opacity=".06"/>') +
+      P(E(182, 100, 6.5, 8), INK) + P(E(218, 100, 6.5, 8), INK) + P(E(184.5, 97, 2.6, 2.6) + E(220.5, 97, 2.6, 2.6), '#fff') + P(E(180, 103, 1.2, 1.2) + E(216, 103, 1.2, 1.2), '#fff') +
+      P('M174 85 Q182 80 190 84 M210 84 Q218 80 226 85', 'none', 2.8, d.h) + P('M197 111 Q200 113 203 111', 'none', 2, 'rgba(90,40,40,.45)') +
+      P(E(168, 116, 9, 5.5) + E(232, 116, 9, 5.5), 'rgba(255,110,140,.35)') + P('M188 120 Q200 132 212 120 Q200 126 188 120 Z', '#a8424f', 2, '#8a3a3a') +
+      (d.fr ? P(E(171, 108, 1.6, 1.6) + E(177, 112, 1.6, 1.6) + E(165, 111, 1.6, 1.6) + E(229, 108, 1.6, 1.6) + E(223, 112, 1.6, 1.6) + E(235, 111, 1.6, 1.6), '#b5653a') : '');
+  }
+  var DOLLS = [{ s: '#f6d2b8', h: '#6b3e26', st: 'liso' }, { s: '#8d5a3b', h: '#2a1a14', st: 'puffs' }, { s: '#e8b48f', h: '#3b2a20', st: 'curto' }, { s: '#6e4630', h: '#1e1410', st: 'cachos' },
+    { s: '#fbe0cc', h: '#e9b84a', st: 'rabo' }, { s: '#f3c9a8', h: '#c8622c', st: 'topete', fr: 1 }, { s: '#c98e66', h: '#1e1410', st: 'trancas' }, { s: '#a8693f', h: '#2a1a14', st: 'black' }];
+  function draw(it) { return it ? it.g.apply(null, it.a) : ''; }
+  function dollSvg(d, L) {
+    var sk = d.s, st = L.hair ? L.hair.a[0] : d.st, tip = L.hair ? L.hair.a[1] : null, bag = draw(L.bag).split('|'), back = bag.length > 1 ? bag[0] : '', front = bag.length > 1 ? bag[1] : bag[0];
+    var shoes = draw(L.shoes), over = L.shoes && L.shoes.g.over, ha = L.hat && L.hat.g.top;
+    return back + hairSvg(st, d.h, tip, true) + tube('M186 262 L185 356', 22, sk) + tube('M214 262 L215 356', 22, sk) + O(E(184, 364, 14, 8), sk) + O(E(216, 364, 14, 8), sk) +
+      tube(ARM_L, 19, sk) + tube(ARM_R, 19, sk) + O(E(144, 257, 10, 10), sk) + O(E(256, 257, 10, 10), sk) + O('M192 128H208V160H192Z', sk) + O(BODY, sk) +
+      O('M176 150 L182 150 Q200 166 218 150 L224 150 Q234 168 236 182 L234 250 H166 L164 182 Q166 168 176 150 Z', '#fbfbff') + O('M164 240 H236 L238 282 H204 L200 270 L196 282 H162 Z', '#dfe8f5') +
+      (over ? '' : shoes) + draw(L.bottom) + (over ? shoes : '') + draw(L.top) + draw(L.dress) + draw(L.coat) + face(d) + (ha ? '' : hairSvg(st, d.h, tip, false)) + draw(L.acc) + draw(L.hat) + front;
+  }
+
+  /* cenários */
+  function sky(c1, c2) { return '<rect width="400" height="400" fill="' + c1 + '"/><rect width="400" height="130" fill="' + c2 + '" opacity=".55"/>'; }
+  function spot(x, c) { return '<path d="M' + (x - 10) + ' 0 L' + (x - 70) + ' 380 H' + (x + 70) + ' L' + (x + 10) + ' 0 Z" fill="' + c + '" opacity=".22"/>'; }
+  var BGS = {
+    rua: function () { return sky('#bfe4ff', '#e4f4ff') + P('M0 70 H400 V300 H0 Z', '#f0c9a4') + many(9, function (i) { return P('M' + i * 46 + ' 70 V300', 'none', 1.5, '#dcae86'); }) + many(6, function (i) { return P('M0 ' + (80 + i * 38) + ' H400', 'none', 1.5, '#dcae86'); }) + P('M24 120 Q60 90 104 116 Q130 150 94 176 Q50 196 30 166 Q10 146 24 120 Z', '#ff7fb0', 3, '#fff') + P('M290 110 L330 96 L344 132 L376 140 L344 160 L330 196 L312 162 L276 160 L304 138 Z', '#5ec8e8', 3, '#fff') + P('M40 230 Q80 200 120 230 Q160 260 200 230', 'none', 10, '#ffd84d') + P(S(340, 240, 22), '#b58ae6', 3, '#fff') + '<rect y="300" width="400" height="100" fill="#c9cdd4"/>' + P('M0 300 H400', 'none', 6, '#9aa0aa') + many(5, function (i) { return P('M' + (i * 90 + 20) + ' 350 h40', 'none', 3, '#b0b5bd'); }); },
+    pop: function () { return '<rect width="400" height="400" fill="#2b1f4a"/>' + spot(80, '#ffd84d') + spot(200, '#ff7fb0') + spot(320, '#5ec8e8') + P('M0 0 H70 Q60 160 80 300 H0 Z', '#c2365b', 2, OUT) + P('M400 0 H330 Q340 160 320 300 H400 Z', '#c2365b', 2, OUT) + P('M0 0 H400 V30 Q300 50 200 30 Q100 50 0 30 Z', '#a52a4e', 2, OUT) + many(16, function (i) { return P(E(20 + i * 25, 14, 4, 4), i % 2 ? '#ffd84d' : '#fff'); }) + '<rect y="300" width="400" height="100" fill="#4a3a6a"/>' + P('M0 300 H400', 'none', 6, '#ffd84d') + many(12, function (i) { return P(S((i * 71) % 380 + 10, 60 + (i * 43) % 220, 3 + i % 3), '#fff'); }); },
+    praia: function () { return sky('#9fe3ff', '#c9f0ff') + P(E(340, 60, 34, 34), '#ffd84d') + P(cloud(90, 80), '#fff') + '<rect y="210" width="400" height="80" fill="#4fb6e8"/>' + P('M0 220' + many(10, function () { return 'q10 -8 20 0t20 0'; }), 'none', 4, '#bfeaff') + P('M0 286Q200 266 400 286V400H0Z', '#f7dc9a') + P(E(60, 350, 9, 6) + E(340, 370, 8, 5), '#ff9db8') + P('M330 300 L346 210', 'none', 5, '#b07a4a') + P('M280 230 Q346 160 400 230 Z', '#ff7fa8', 2, OUT) + P('M310 230 Q346 160 372 230', 'none', 3, '#fff'); },
+    festa: function () { return sky('#fbd3e6', '#ffe8f2') + P('M0 30 Q200 70 400 30', 'none', 3, '#b03a7a') + many(9, function (i) { var x = 22 + i * 45, y = 38 + Math.sin(i / 8 * Math.PI) * 18; return P('M' + (x - 14) + ' ' + f1(y - 4) + ' L' + (x + 14) + ' ' + f1(y - 4) + ' L' + x + ' ' + f1(y + 24) + 'Z', MIXC[i % 5]); }) + P(E(60, 160, 26, 32), '#b58ae6', 2, OUT) + P(E(340, 150, 26, 32), '#6ab7f5', 2, OUT) + P(E(318, 196, 22, 28), '#ffd84d', 2, OUT) + P('M60 192 Q70 260 58 330 M340 182 Q330 260 344 330 M318 224 Q326 280 320 330', 'none', 2, OUT) + '<rect y="320" width="400" height="80" fill="#c98b55"/>' + many(8, function (i) { return P(E(30 + i * 50, 100 + (i * 37) % 160, 4, 4), MIXC[i % 5]); }); },
+    junina: function () { return '<rect width="400" height="400" fill="#23305e"/>' + many(18, function (i) { return P(S((i * 83) % 400, 10 + (i * 47) % 140, 2 + i % 3), '#fff3b0'); }) + many(3, function (r) { return P('M0 ' + (40 + r * 40) + ' Q200 ' + (80 + r * 40) + ' 400 ' + (40 + r * 40), 'none', 2, '#fff') + many(10, function (i) { var x = 20 + i * 40, y = 44 + r * 40 + Math.sin(i / 9 * Math.PI) * 32; return P('M' + (x - 12) + ' ' + f1(y) + ' H' + (x + 12) + ' V' + f1(y + 18) + ' L' + x + ' ' + f1(y + 12) + ' L' + (x - 12) + ' ' + f1(y + 18) + ' Z', RAIN[(i + r) % 6]); }); }) + P('M0 300 Q200 280 400 300 V400 H0 Z', '#7a5a33') + P('M290 300 L310 270 L330 300 Z M300 300 L320 262 L340 300 Z', '#8a5a33') + P('M300 290 Q320 220 340 290 Q330 250 320 270 Q312 246 300 290 Z', '#ff9d42') + P('M310 290 Q320 250 330 290 Z', '#ffd84d') + P('M20 300 V220 H110 V300 Z', '#f2cf6b', 2, OUT) + P('M14 222 L65 190 L116 222 Z', '#e8343c', 2, OUT); },
+    pijama: function () { return '<rect width="400" height="400" fill="#c9b6ea"/>' + many(8, function (i) { return P(S(30 + i * 50, 40 + (i % 2) * 30, 4), '#fff8c9'); }) + P('M40 60 H160 V170 H40 Z', '#2b3a78', 6, '#fff') + P(E(110, 100, 18, 18), '#fff3b0') + P(E(118, 94, 16, 16), '#2b3a78') + '<rect y="290" width="400" height="110" fill="#8e78c4"/>' + P(E(200, 350, 170, 30), '#ffb3cf') + P('M280 200 H400 V300 H280 Z', '#ff9db8', 2, OUT) + P('M290 180 Q320 170 350 182 V210 H290 Z', '#fff', 2, OUT) + P('M250 120 L254 90 M254 90 Q270 70 286 90', 'none', 3, '#fff'); },
+    inverno: function () { return sky('#cfe6f7', '#eaf5ff') + P('M0 300 Q120 260 240 290 Q330 270 400 290 V400 H0 Z', '#fff') + P('M30 300 L62 210 L94 300 Z', '#2f8f4e') + P('M40 260 L62 200 L84 260 Z', '#3fa653') + P('M310 296 L344 196 L378 296 Z', '#2f8f4e') + P('M54 214 L62 200 L70 214 Z M336 210 L344 196 L352 210 Z', '#fff') + many(30, function (i) { return P(E((i * 73) % 400, (i * 41) % 290, 3, 3), '#fff'); }); },
+    esporte: function () { return sky('#aee0f7', '#d8f1ff') + P(cloud(300, 70), '#fff') + '<rect y="200" width="400" height="200" fill="#7cc86f"/>' + many(5, function (i) { return '<rect x="' + i * 80 + '" y="200" width="40" height="200" fill="#6db85f"/>'; }) + P('M0 300 H400 M200 200 V400', 'none', 4, '#fff') + P(E(200, 300, 60, 18), 'none', 4, '#fff') + P('M20 270 V170 H110 V270', 'none', 6, '#fff') + P('M24 176 H106 V266 H24 Z', 'rgba(255,255,255,.25)'); },
+    escola: function () { return sky('#fff1cf', '#fff8e6') + P('M60 40 H340 V180 H60 Z', '#2f6b4f', 8, '#b07a4a') + '<text x="110" y="122" font-size="56" font-weight="bold" fill="#fff" opacity=".85">A B C</text>' + P('M230 150 Q260 130 300 150', 'none', 4, '#ffd84d') + P('M80 188 H320', 'none', 6, '#b07a4a') + '<rect y="300" width="400" height="100" fill="#d9a46f"/>' + many(8, function (i) { return P('M' + i * 50 + ' 300 V400', 'none', 2, '#c08a55'); }) + P('M20 210 H70 V300 H20 Z', '#6ab7f5', 2, OUT) + P(E(45, 232, 10, 10), '#ffd84d'); },
+    princesa: function () { return sky('#ffd6ec', '#ffeaf5') + many(14, function (i) { return P(S((i * 67) % 400, 20 + (i * 53) % 150, 4 + i % 3), '#fff'); }) + P('M10 300 V170 H70 V300 Z M300 300 V150 H380 V300 Z', '#e7c6f5', 2, OUT) + P('M4 172 L40 110 L76 172 Z M294 152 L340 80 L386 152 Z', '#b58ae6', 2, OUT) + P('M30 220 H50 V250 H30 Z M330 200 H350 V236 H330 Z', '#ffd84d', 2, OUT) + P('M0 300 Q200 280 400 300 V400 H0 Z', '#9be3a8'); },
+    prof: function () { return sky('#bfe4ff', '#e2f3ff') + P('M10 300 V120 H90 V300 Z', '#f0b27a', 2, OUT) + P('M310 300 V90 H390 V300 Z', '#9fb4d8', 2, OUT) + many(6, function (i) { return P('M' + (24 + (i % 2) * 34) + ' ' + (140 + Math.floor(i / 2) * 50) + ' h22 v24 h-22 Z', '#fff8c9', 2, OUT) + P('M' + (324 + (i % 2) * 34) + ' ' + (110 + Math.floor(i / 2) * 50) + ' h22 v24 h-22 Z', '#fff8c9', 2, OUT); }) + '<rect y="300" width="400" height="100" fill="#c9cdd4"/>' + P('M0 300 H400', 'none', 6, '#9aa0aa'); },
+    fantasia: function () { return sky('#3b2f78', '#5a4aa8') + P(E(330, 70, 32, 32), '#fff3b0') + P(E(344, 60, 28, 28), '#4a3c92') + many(22, function (i) { return P(S((i * 83) % 400, 10 + (i * 47) % 260, 3 + i % 4), '#ffe9a0'); }) + P('M0 310 Q200 280 400 310 V400 H0 Z', '#2c6b5a') + P(E(70, 300, 40, 14) + E(330, 304, 46, 14), '#3c8a6e'); }
+  };
+  function T(c, g) { return { c: c, g: g, a: [].slice.call(arguments, 2) }; }
+  var W1 = '#ffffff', PK = '#ff7fb0', BL = '#5aa9f0', YL = '#ffd84d', LI = '#b58ae6', GR = '#6fcf97', DN = '#5b8fd6', BK = '#2b2b3a';
+  var THEMES = [
+    { n: 'Passeio', bg: BGS.rua, it: [T('top', big, W1, 0, 0, 'arco'), T('top', crop, LI, 'tie', '#ff9db8,#b58ae6,#8fd6f2,#fff3b0'), T('top', tee, BK, 0, 0, 'raio'), T('top', hoodie, '#9be3c4', W1, 'smile'), T('top', ruffle, '#ffe0ec', 'bol', PK), T('top', tee, '#ff9d42', 'lis', W1, 0),
+      T('coat', opencoat, DN, '#f2c46d', 'jeans', 0, 'jeans'), T('coat', opencoat, '#ffb3cf', W1, 0, 0, 'bomber'), T('coat', opencoat, '#c2365b', '#8a1f3a', 'xad', '#7a1630', 'flanela'), T('coat', puffer, YL, '#e8a800'), T('coat', opencoat, BK, 0, 0, 0, 'couro'),
+      T('bottom', jeans, '#4a7bd0'), T('bottom', cargo, '#a7a27a', '#8a8560'), T('bottom', wide, '#f2e6d0', 0, 0), T('bottom', denimshort, DN), T('bottom', pleat, '#2b3a78', 'xad', '#c2365b'), T('bottom', jogger, '#9aa6b2', W1),
+      T('dress', overall, DN, 'short', '#ff9db8'), T('dress', teedress, '#ffd84d', 'est', W1, 0), T('dress', romper, '#8fd6f2', 'flo', W1),
+      T('shoes', hightop, W1, '#e8343c'), T('shoes', chunky, '#ffb3cf', W1), T('shoes', combat, BK, '#c9d3dc'), T('shoes', socks, W1, '#5aa9f0'), T('shoes', clog, '#6fcf97'),
+      T('hat', bucket, '#f2e6d0', 'xad', '#a8703f'), T('hat', flatcap, BK, '#e8343c'), T('hat', beanie, '#ffb3cf', W1, true), T('hat', bigbow, PK, 'bol', W1), T('hat', turban, YL, 'onca', '#7a4a2e'),
+      T('acc', heartglass, PK), T('acc', phones, W1, PK, true), T('acc', clips, YL, '#5ec8e8'), T('acc', beads), T('acc', stickers), T('acc', bracelets, PK),
+      T('bag', crossbag, PK, BK, 'bol', W1), T('bag', fanny, BK, '#5ec8e8'), T('bag', skate, '#5ec8e8', '#ff7fb0'), T('bag', scooter, '#e8343c'), T('bag', camera, '#9be3c4'), T('bag', bottle, '#b58ae6')] },
+    { n: 'Pop star', bg: BGS.pop, it: [T('top', crop, '#c9b3ff', 'paete', W1), T('top', tank, '#ff5f93', 'paete', '#ffd0e0'), T('top', big, BK, 0, 0, 'est'), T('top', tee, W1, 0, 0, 'nota'),
+      T('coat', opencoat, '#ffd84d', '#fff3b0', 'paete', W1, 'blazer'), T('coat', opencoat, BK, 0, 0, 0, 'couro'), T('coat', opencoat, '#ff5f93', W1, 'paete', W1, 'bomber'),
+      T('bottom', skirt, '#c9b3ff', 'paete', W1), T('bottom', leggings, BK, 'glit', '#ffd84d'), T('bottom', wide, '#ffd84d', 'paete', W1), T('bottom', tutu, '#ff7fb0', '#ffd0e0'),
+      T('dress', layered, '#c9b3ff', '#ff9db8'), T('dress', suit, '#e6e6f0', '#ff5f93', 'pop'), T('dress', dress, '#ff5f93', 'paete', W1, 310, ''), T('dress', dress, '#5ec8e8', 'glit', W1, 320, 'puff'),
+      T('shoes', glitter, '#ffd84d'), T('shoes', combat, W1, '#ff5f93'), T('shoes', chunky, BK, '#ff5f93'), T('shoes', boot, '#c9b3ff', W1),
+      T('hat', starglass, '#ffd84d'), T('hat', tiara, '#e6e6f0', '#ff5f93'), T('hat', cap, '#ff5f93', BK), T('hat', bigbow, BK, 'paete', W1),
+      T('acc', phones, '#ff5f93', W1, false), T('acc', heartglass, '#ffd84d'), T('acc', stickers), T('acc', necklace, '#ffd84d', '#ff5f93'),
+      T('bag', micro, '#ff5f93'), T('bag', guitar, '#e8343c'), T('bag', heartballoon, PK), T('bag', bouquet)] },
+    { n: 'Praia', bg: BGS.praia, it: [T('top', tank, '#ff7fa8', 'flo', W1), T('top', crop, '#5ec8e8', 'lis', W1), T('top', big, '#ffd84d', 'tie', '#ff9d42,#ffd84d,#ff7fb0'), T('top', longt, '#3aa0d8', 'lis', W1),
+      T('coat', opencoat, '#fff3e6', PK, 'flo', PK, 'kimono'), T('coat', opencoat, '#ffe066', W1, 'cor', '#e8343c', 'camisa'),
+      T('bottom', shorts, '#2f8fd8', 'flo', '#bfe8ff'), T('bottom', denimshort, DN), T('bottom', skirt, '#7fdcc4', 'bol', W1), T('bottom', bike, PK, 'onca', '#c2365b'),
+      T('dress', swim, '#ff6f91', 'bol', W1), T('dress', swim, '#3ec1b8', 'arco'), T('dress', dress, '#ffe066', 'flo', '#ff7fa8', 300, ''), T('dress', romper, '#ffb3a7', 'lis', W1),
+      T('shoes', sandal, '#ff7fa8'), T('shoes', slide, '#5ec8e8', W1), T('shoes', flipper, '#ffd84d'), T('shoes', clog, '#ffb3cf'),
+      T('hat', sunhat, '#f6d58a', '#ff7fa8'), T('hat', bucket, '#ffd84d', 'flo', W1), T('hat', visor, '#ff7fa8'), T('hat', cap, '#3aa0d8', '#ffd84d'),
+      T('acc', shades, '#ff5f93'), T('acc', heartglass, '#ffd84d'), T('acc', beads), T('acc', bandana, '#ff9d42', 'bol', W1),
+      T('bag', pail, '#ff9f45'), T('bag', beachball), T('bag', surf, '#5ec8e8', '#ffd84d'), T('bag', icecream, '#ff9db8'), T('bag', crossbag, '#f2cf6b', '#a8703f', 'lis', '#e0b450')] },
+    { n: 'Festa', bg: BGS.festa, it: [T('top', ruffle, '#b58ae6', 'est', '#ffe066'), T('top', longt, '#ff7fa8', 'cor', W1), T('top', crop, '#ffd84d', 'paete', W1), T('top', bowtie, W1, '#e8517a'), T('top', shirt, '#cfe8ff', '#2b3a78', 'xad', '#9fc4f0'),
+      T('coat', opencoat, '#2b3a78', '#ffd84d', 0, 0, 'blazer'), T('coat', opencoat, '#ffc4d6', W1, 0, 0, 'cardi'),
+      T('bottom', skirt, '#ff7fa8', 'bol', W1), T('bottom', tutu, '#d7c2f5', '#f2eaff'), T('bottom', pants, '#34406f'), T('bottom', pleat, '#6fcf97', 'est', W1),
+      T('dress', belted, '#ff5f93', 'cor', '#ffd0de', YL), T('dress', layered, '#ffe066', '#ff9db8'), T('dress', dress, '#6ab7f5', 'flo', W1, 320, 'puff'), T('dress', dress, '#b58ae6', 'glit', W1, 340, 'short'),
+      T('shoes', glitter, '#ff5f93'), T('shoes', flat, '#ffd84d', '#e8517a'), T('shoes', sneaker, '#b58ae6', W1), T('shoes', sneaker, BK, W1),
+      T('hat', party, '#ff7fa8', '#ffe066'), T('hat', party, '#6ab7f5', W1), T('hat', bigbow, '#e8517a', 'bol', W1), T('hat', tiara, '#ffd84d', '#ff5f93'),
+      T('acc', starglass, '#ff5f93'), T('acc', necklace, '#ffd84d', '#ff5f93'), T('acc', stickers), T('acc', bracelets, YL),
+      T('bag', balloon, '#ff5f93'), T('bag', heartballoon, '#6ab7f5'), T('bag', gift, '#6fcf97', '#ff5f93'), T('bag', teddy, '#c98e66'), T('bag', crossbag, '#ffd84d', '#c9a23a', 'paete', W1)] },
+    { n: 'Festa junina', bg: BGS.junina, it: [T('top', shirt, '#e8343c', '#ffd84d', 'xad', '#ffe0e0'), T('top', shirt, '#5aa9f0', '#e8343c', 'xad', '#d8ecff'), T('top', ruffle, '#ffe066', 'xad', '#e8343c'), T('top', longt, '#6fcf97', 'xad', '#2f8f4e'),
+      T('coat', opencoat, '#e8b48f', '#8a5a33', 0, 0, 'cardi'),
+      T('bottom', jeans, '#4a7bd0'), T('bottom', pants, '#c98e66', 'xad', '#a8703f'), T('bottom', skirt, '#e8343c', 'xad', '#ffe0e0'), T('bottom', longskirt, '#ff9db8', 'flo', W1),
+      T('dress', caipira, '#e8343c', '#ffe0e0', '#5aa9f0'), T('dress', caipira, '#5aa9f0', '#d8ecff', '#ffd84d'), T('dress', caipira, '#ffd84d', '#e8343c', '#6fcf97'), T('dress', overall, DN, 'long', '#e8343c'),
+      T('shoes', boot, '#8a5a33', '#c98e66'), T('shoes', flat, '#e8343c', W1), T('shoes', sandal, '#a8703f'),
+      T('hat', straw, '#e8343c'), T('hat', straw, '#5aa9f0'), T('hat', cowboy, '#c98e66', '#8a5a33'), T('hat', flowers, '#ff9db8', YL),
+      T('acc', bandana, '#e8343c', 'bol', W1), T('acc', freckles), T('acc', stache), T('acc', beads),
+      T('bag', corn), T('bag', popcorn), T('bag', bouquet), T('bag', crossbag, '#f2cf6b', '#a8703f', 'xad', '#e8343c')] },
+    { n: 'Festa do pijama', bg: BGS.pijama, it: [T('top', pjtop, '#ffd0e0', 'cor', '#ff5f93'), T('top', pjtop, '#cfe8ff', 'est', '#ffd84d'), T('top', big, '#e6dcff', 0, 0, 'lua'), T('top', tee, '#ffe066', 'bol', W1, 'gato'),
+      T('coat', opencoat, '#ffe0f0', PK, 'bol', PK, 'roupao'), T('coat', opencoat, '#c9e8ff', BL, 'est', W1, 'roupao'),
+      T('bottom', pjpants, '#ffd0e0', 'cor', '#ff5f93'), T('bottom', pjpants, '#cfe8ff', 'est', '#ffd84d'), T('bottom', pjpants, '#e6dcff', 'xad', '#b58ae6'), T('bottom', bike, '#b58ae6', 'bol', W1),
+      T('dress', teedress, '#ffd0e0', 'bol', W1, 'cor'), T('dress', suit, '#fff3b0', '#ffd84d', 'onesie'), T('dress', suit, '#c9b3ff', '#fff', 'onesie'), T('dress', suit, BK, '#ff9db8', 'gato'),
+      T('shoes', slipper, '#fff', '#ff9db8'), T('shoes', slipper, '#ffe066', '#ff9d42'), T('shoes', socks, '#ff9db8', W1, '#ffd0e0'),
+      T('hat', sleepmask, '#ff9db8'), T('hat', nightcap, '#5aa9f0', 'est', '#ffd84d'), T('hat', ears, W1, '#ff9db8', true), T('hat', bigbow, '#b58ae6', 'bol', W1),
+      T('acc', stickers), T('acc', glasses, '#b58ae6'), T('acc', clips, PK, YL),
+      T('bag', pillow, '#fff3b0', 'est', '#ffd84d'), T('bag', teddy, '#e6c39a'), T('bag', popcorn), T('bag', book, '#6fcf97', W1)] },
+    { n: 'Inverno', bg: BGS.inverno, it: [T('top', turtle, '#e8517a', 0, 0), T('top', longt, '#c65f1d', 'lis', '#ffe066'), T('top', hoodie, '#6fcf97', W1, 'est'), T('top', longt, '#b58ae6', 'flo', W1),
+      T('coat', puffer, '#e8517a', W1), T('coat', puffer, '#5aa9f0', '#2878c8'), T('coat', puffer, '#6fcf97', W1, true), T('coat', raincoat, YL, '#e8a800'), T('coat', opencoat, '#c98e66', '#f6e1c8', 0, 0, 'cardi'),
+      T('bottom', pants, '#34406f'), T('bottom', jeans, '#4a7bd0'), T('bottom', leggings, '#b58ae6', 'est', W1), T('bottom', skirt, '#7a4fb5', 'xad', '#d7c2f5'),
+      T('dress', dress, '#c2365b', 'flo', W1, 330, 'long'), T('dress', suit, '#ff9f45', W1, 'neve'), T('dress', dress, '#2f8f4e', 'xad', '#c2365b', 320, 'long'),
+      T('shoes', boot, '#8c5a36', W1), T('shoes', boot, '#e8517a', W1), T('shoes', combat, BK, '#c9d3dc'), T('shoes', boot, '#6ab7f5', W1),
+      T('hat', beanie, '#e8517a', W1), T('hat', beanie, '#2878c8', '#ffd84d', true), T('hat', earmuffs, '#ff9db8', '#b58ae6'), T('hat', bucket, '#f6e1c8', 0, 0),
+      T('acc', scarf, '#e8517a', W1), T('acc', scarf, '#2878c8', '#ffd84d'), T('acc', phones, '#f6e1c8', '#c98e66', true),
+      T('bag', mittens, '#ff9f45'), T('bag', mittens, '#b58ae6'), T('bag', umbrella, '#5aa9f0', 'bol', W1), T('bag', bottle, '#e8517a')] },
+    { n: 'Esporte', bg: BGS.esporte, it: [T('top', jersey, '#ffd84d', '#2f8f4e', '10'), T('top', jersey, '#e8517a', W1, '7'), T('top', jersey, '#2878c8', W1, '5'), T('top', tank, '#ff9f45', 'lis', W1), T('top', crop, BK, 0, 0),
+      T('coat', opencoat, '#2878c8', W1, 0, 0, 'ziper'), T('coat', opencoat, '#e8517a', W1, 0, 0, 'bomber'),
+      T('bottom', shorts, '#2f8f4e'), T('bottom', shorts, W1), T('bottom', bike, BK, 0, 0), T('bottom', jogger, '#2b3a78', W1), T('bottom', leggings, '#7a4fb5', 'lis', '#ff7fa8'),
+      T('dress', swim, '#ff5f93', 'est', W1), T('dress', swim, '#7a4fb5', 'lis', '#ffe066'), T('dress', kimono, W1, BK), T('dress', suit, '#2878c8', W1, 'agasalho'),
+      T('shoes', cleat, BK, '#ffd84d'), T('shoes', socks, W1, '#e8517a', '#e8517a'), T('shoes', chunky, W1, '#5aa9f0'), T('shoes', ballet, '#ffc4d6', '#ff7fa8'),
+      T('hat', cap, '#2f8f4e', '#ffd84d'), T('hat', headband, '#ff9f45', W1), T('hat', bikehelm, '#6fcf97', BK), T('hat', visor, '#e8517a'),
+      T('acc', medal, '#2878c8'), T('acc', bracelets, '#6fcf97'), T('acc', shades, '#2878c8'),
+      T('bag', soccer), T('bag', trophy), T('bag', ribbon, '#ff5f93'), T('bag', skate, '#ffd84d', '#2b2b3a'), T('bag', bottle, '#5aa9f0')] },
+    { n: 'Escola', bg: BGS.escola, it: [T('top', polo, W1, '#2878c8'), T('top', tee, '#ffd84d', 'est', W1, 0), T('top', longt, '#6ab7f5', 'lis', W1), T('top', hoodie, '#e8517a', W1, 'uau'), T('top', shirt, '#cfe8ff', '#c2365b'),
+      T('coat', opencoat, '#2b3a78', W1, 0, 0, 'cardi'), T('coat', opencoat, DN, '#f2c46d', 'jeans', 0, 'jeans'),
+      T('bottom', pants, '#34406f'), T('bottom', pleat, '#2878c8', 'xad', '#6ab7f5'), T('bottom', shorts, '#8c5a36'), T('bottom', jeans, '#4a7bd0'), T('bottom', jogger, '#9aa6b2', W1),
+      T('dress', pinafore, '#2878c8'), T('dress', pinafore, '#c2365b', 'xad', '#ffb3cf'), T('dress', overall, DN, 'short', '#ffd84d'), T('dress', dress, '#ffd84d', 'flo', W1, 310, 'short'),
+      T('shoes', sneaker, W1, '#e8517a'), T('shoes', hightop, BK, W1), T('shoes', flat, BK, '#e8517a'), T('shoes', socks, W1, '#2878c8', BK),
+      T('hat', cap, '#ff9f45', W1), T('hat', bow, '#2878c8', 'xad', W1), T('hat', gradcap, BK, '#ffd84d'), T('hat', headband, '#e8517a', W1),
+      T('acc', glasses, '#c2365b'), T('acc', clips, '#5aa9f0', PK), T('acc', phones, '#6fcf97', W1, false),
+      T('bag', backpack, '#e8517a', '#ffd84d'), T('bag', minipack, '#b58ae6', W1), T('bag', book, '#6fcf97', W1), T('bag', pencil, '#ffd84d'), T('bag', bottle, '#5ec8e8')] },
+    { n: 'Princesa', bg: BGS.princesa, it: [T('top', ruffle, '#ffc4d6', 'cor', W1), T('top', longt, '#d7c2f5', 'est', W1), T('top', jacket, '#2878c8', '#ffd84d'), T('top', jacket, '#c2365b', W1),
+      T('coat', opencoat, '#fff0f6', '#ffd84d', 'glit', '#ffd84d', 'cardi'),
+      T('bottom', longskirt, '#ff9db8', 'est', W1), T('bottom', tutu, '#ffc4d6', '#fff0f6'), T('bottom', pants, W1), T('bottom', tutu, '#d7c2f5', '#f2eaff'),
+      T('dress', gown, '#ff7fb0', '#ffd84d'), T('dress', gown, '#8fd6f2', W1), T('dress', gown, '#ffe066', '#ff9f45'), T('dress', gown, '#b58ae6', '#ffd0f0'), T('dress', layered, '#ffd0f0', '#fff'),
+      T('shoes', glitter, '#cdeffc'), T('shoes', flat, '#ffd84d', '#ff7fa8'), T('shoes', boot, W1, '#ffd84d'),
+      T('hat', crown, '#ffcf33', '#e8517a'), T('hat', tiara, '#e6e6f0', '#ff5f93'), T('hat', tiara, '#ffcf33', '#6ab7f5'), T('hat', flowers, '#ff9db8', W1),
+      T('acc', pearls), T('acc', necklace, '#ffcf33', '#5aa9f0'), T('acc', stickers),
+      T('bag', wand, '#ffd84d'), T('bag', cape, '#c2365b', '#ffd84d'), T('bag', bouquet), T('bag', cape, '#7a4fb5', W1)] },
+    { n: 'Profissões', bg: BGS.prof, it: [T('top', labcoat, W1, '#2878c8'), T('top', chefc, W1, '#e8517a'), T('top', vest, '#ff9f45', '#ffe066'), T('top', tee, '#6ab7f5'), T('top', polo, '#9ad08a', W1),
+      T('coat', opencoat, '#e9e2d0', '#a8703f', 'xad', '#c9b99a', 'cardi'),
+      T('bottom', pants, '#6ab7f5'), T('bottom', pants, '#2b2b3a'), T('bottom', jeans, '#4a7bd0'), T('bottom', cargo, '#a7a27a', '#8a8560'),
+      T('dress', suit, '#f0f4f8', '#e8517a', 'astro'), T('dress', suit, '#c2365b', '#ffd84d', 'fogo'), T('dress', suit, '#2878c8', '#ff9f45', 'mec'), T('dress', overall, '#e9e2d0', 'long', '#6ab7f5'),
+      T('shoes', boot, '#2b2b3a', '#ffd84d'), T('shoes', sneaker, W1, '#6ab7f5'), T('shoes', boot, W1, '#c9d3dc'), T('shoes', clog, '#5aa9f0'),
+      T('hat', chef, W1), T('hat', hardhat, '#ffd84d'), T('hat', helmet, '#c2365b', '#ffd84d'), T('hat', bubble), T('hat', beret, '#e8517a'),
+      T('acc', stetho), T('acc', glasses, BK), T('acc', bandana, '#e8343c', 'bol', W1),
+      T('bag', palette), T('bag', spoon), T('bag', wrench), T('bag', camera, '#3a3a4a'), T('bag', micro)] },
+    { n: 'Fantasia', bg: BGS.fantasia, it: [T('top', tee, '#2878c8', 'est', '#ffd84d'), T('top', longt, '#2f8f4e', 'cor', '#9be3a8'), T('top', crop, '#b58ae6', 'glit', W1), T('top', longt, BK, 'est', '#ffe066'),
+      T('coat', opencoat, '#7a4fb5', '#ffd84d', 'est', '#ffe066', 'kimono'),
+      T('bottom', leggings, '#e8517a'), T('bottom', tutu, '#9be3a8', '#e6fff0'), T('bottom', pants, '#7a4fb5', 'est', '#ffe066'), T('bottom', leggings, BK, 'onca', '#ff9db8'),
+      T('dress', suit, '#e8517a', '#ffd84d', 'heroi'), T('dress', suit, '#2878c8', '#e8517a', 'heroi'), T('dress', dress, '#9be7c4', 'flo', W1, 320, 'puff'), T('dress', suit, BK, '#ff9db8', 'gato'), T('dress', dress, '#7a4fb5', 'est', '#ffe066', 372, 'long'),
+      T('shoes', boot, '#e8517a', '#ffd84d'), T('shoes', glitter, '#9be3a8'), T('shoes', boot, BK, '#ff9db8'), T('shoes', boot, '#2878c8', '#e8517a'),
+      T('hat', wizard, '#7a4fb5', '#ffe066'), T('hat', ears, BK, '#ff9db8'), T('hat', ears, W1, '#ff9db8', true), T('hat', flowers, '#9be3a8', '#ffd84d'),
+      T('acc', mask, '#2878c8'), T('acc', mask, '#e8517a'), T('acc', stickers),
+      T('bag', cape, '#e8517a', '#ffd84d'), T('bag', cape, '#2878c8', '#e8517a'), T('bag', wings, 'rgba(190,240,230,.75)'), T('bag', wings, 'rgba(255,196,214,.8)'), T('bag', wand, '#9be3a8')] }
+  ];
+  /* cabelos: iguais em todos os temas; o segundo valor pinta as pontas */
+  var HAIRS = [['liso'], ['liso', '#ff7fb0'], ['ondas'], ['ondas', '#9b75d8'], ['rabo'], ['rabo', '#5ec8e8'], ['coque'], ['coque', '#ff9d42'], ['puffs'], ['black'], ['black', '#ff5f93'], ['trancas'], ['marias'], ['chanel'], ['chanel', '#5aa9f0'], ['curto'], ['topete'], ['topete', '#6ab7f5'], ['cachos']];
+  var HNAME = { liso: 'cabelo liso', ondas: 'cabelo ondulado', rabo: 'rabo de cavalo', coque: 'coque', puffs: 'puffs', black: 'black power', trancas: 'tranças', marias: 'maria-chiquinha', chanel: 'chanel', curto: 'cabelo curto', topete: 'topete', cachos: 'cachinhos' };
+  function hairItem() {} hairItem.nm = 'cabelo';
+  THEMES.forEach(function (th) { th.it = HAIRS.map(function (h) { return T('hair', hairItem, h[0], h[1]); }).concat(th.it); });
+  var CATS = [['hair', 'Cabelo'], ['top', 'Blusas'], ['coat', 'Casacos'], ['bottom', 'Calças e saias'], ['dress', 'Vestidos e macacões'], ['shoes', 'Sapatos'], ['hat', 'Chapéus'], ['acc', 'Enfeites'], ['bag', 'Bolsas e brinquedos']];
+  function lookOf(t) {
+    var L = load('look2-' + t) || {}, th = THEMES[t], o = { doll: L.doll || 0 };
+    CATS.forEach(function (c) { var k = L[c[0]]; o[c[0]] = typeof k === 'number' && th.it[k] && th.it[k].c === c[0] ? th.it[k] : null; });
+    return o;
+  }
+  function lookSave(t, o) { var L = { doll: o.doll }; CATS.forEach(function (c) { L[c[0]] = o[c[0]] ? THEMES[t].it.indexOf(o[c[0]]) : -1; }); save('look2-' + t, L); }
+  function itemSvg(it, d) {
+    if (it.c === 'hair') { return svg(hairSvg(it.a[0], d.h, it.a[1], true) + face(d) + hairSvg(it.a[0], d.h, it.a[1], false), '96 0 208 212'); }
+    return svg(draw(it).split('|').join(''), it.g.bx || BOX[it.c]);
+  }
+  function itemName(it) { return it.c === 'hair' ? HNAME[it.a[0]] + (it.a[1] ? ' colorido' : '') : it.g.nm; }
+  function looks() {
+    ask.textContent = 'Vamos vestir!'; say('Vamos vestir! Escolha um lugar');
+    var b = THEMES.map(function (th, t) {
+      var o = lookOf(t), c = el('card art', undefined, area);
+      if (!o.top && !o.bottom && !o.dress) { CATS.forEach(function (k) { if (k[0] !== 'hair' && k[0] !== 'acc' && k[0] !== 'top' && k[0] !== 'bottom') { o[k[0]] = th.it.filter(function (x) { return x.c === k[0]; })[1] || null; } }); }
+      c.innerHTML = svg(th.bg() + dollSvg(DOLLS[(t + o.doll) % DOLLS.length], o));
+      tap(c, function () { pop(); clean(); lookPlay(t); }); return c;
+    });
+    relayout = function () { grid(b, area, true, true); }; relayout();
+  }
+  function lookPlay(t) {
+    var th = THEMES[t], L = lookOf(t), tab = 1, scene = el('abs paper', undefined, area), side = el('abs', undefined, area), tabs = [], opts = [], tabBox, optBox, armed = 0, yay = '';
+    ask.textContent = th.n; say(th.n + '! Toque nas roupas');
+    function doll() { return DOLLS[(t + L.doll) % DOLLS.length]; }
+    function paint() { scene.innerHTML = svg(th.bg() + dollSvg(doll(), L) + yay); }
+    function list(c) { return th.it.filter(function (x) { return x.c === c; }); }
+    function mark() { opts.forEach(function (b, i) { b.className = 'btn opt' + (L[CATS[tab][0]] === list(CATS[tab][0])[i] ? ' on' : ''); }); }
+    function show(k) {
+      tab = k; tabs.forEach(function (b, i) { b.className = 'btn tab' + (i === k ? ' on' : ''); });
+      optBox.innerHTML = '';
+      opts = list(CATS[k][0]).map(function (it) { var b = el('btn opt', undefined, optBox); b.innerHTML = itemSvg(it, doll()); tap(b, function () { wear(it); }); return b; });
+      mark(); lay();
+    }
+    function wear(it) {
+      var c = it.c; yay = '';
+      if (L[c] === it) { L[c] = null; soft(); }
+      else { L[c] = it; pop(); say(itemName(it)); if (c === 'dress') { L.top = L.bottom = null; } else if (c === 'top' || c === 'bottom') { L.dress = null; } }
+      lookSave(t, L); mark(); paint();
+    }
+    tabBox = el('abs', undefined, side);
+    CATS.forEach(function (c, k) {
+      var b = el('btn tab', undefined, tabBox); b.innerHTML = itemSvg(list(c[0])[c[0] === 'hair' ? 0 : 0], doll()); tabs.push(b);
+      tap(b, function () { pop(); say(c[1]); show(k); });
+    });
+    optBox = el('abs', undefined, side);
+    var who = el('btn tool', '', side), reset = el('btn tool', '', side), ok = el('btn tool done', 'Pronto!', side);
+    function whoPic() { var n = DOLLS[(t + L.doll + 1) % DOLLS.length]; who.innerHTML = svg(hairSvg(n.st, n.h, null, true) + face(n) + hairSvg(n.st, n.h, null, false), '120 4 160 160'); }
+    reset.innerHTML = svg(P('M70 34 A28 28 0 1 0 78 58', 'none', 10, '#fff') + P('M58 22 L80 34 L60 48 Z', '#fff'), '20 10 80 80');
+    tap(who, function () { L.doll = (L.doll + 1) % DOLLS.length; lookSave(t, L); whoPic(); pop(); paint(); tabs[0].innerHTML = itemSvg(list('hair')[0], doll()); if (tab === 0) { show(0); } });
+    tap(reset, function () {
+      if (Date.now() - armed < 3000) { armed = 0; CATS.forEach(function (c) { L[c[0]] = null; }); yay = ''; lookSave(t, L); mark(); paint(); pop(); say('Tudo limpo!'); }
+      else { armed = Date.now(); soft(); say('Toque de novo para tirar tudo'); }
+    });
+    tap(ok, function () {
+      yay = '<ellipse cx="200" cy="372" rx="110" ry="16" fill="#fff" opacity=".35"/>' + spot(200, '#fff8c9') + many(34, function (i) { return P(i % 3 ? E(10 + (i * 61) % 380, 20 + (i * 47) % 240, 5, 5) : S(10 + (i * 61) % 380, 20 + (i * 47) % 240, 8), MIXC[i % 5]); });
+      paint(); party(); say(['Que look lindo!', 'Arrasou!', 'Ficou demais!', 'Que estilo!'][rnd(4)]);
+    });
+    function lay() {
+      split(scene, side);
+      var W = side.clientWidth, A = side.clientHeight, wide = A > W * 0.9, tb = wide ? Math.min(A * 0.3, W * 0.5) : Math.min(A * 0.2, W / 9 + 6), bh = Math.min(A * 0.18, W * 0.22);
+      put(tabBox, 0, 0, W, tb); grid(tabs, tabBox, true, true);
+      put(optBox, 0, tb + 3, W, A - tb - bh - 6); if (opts.length) { grid(opts, optBox, true, true); }
+      put(who, 2, A - bh + 2, W * 0.24 - 4, bh - 4); put(reset, W * 0.24 + 2, A - bh + 2, W * 0.24 - 4, bh - 4); put(ok, W * 0.48 + 2, A - bh + 2, W * 0.52 - 4, bh - 4);
+      ok.style.lineHeight = bh - 4 + 'px'; ok.style.fontSize = Math.min(bh * 0.42, W * 0.09) + 'px';
+    }
+    relayout = lay; whoPic(); paint(); show(1);
+  }
+
+  /* ---------- 11. encontrar (objetos escondidos em camadas) ---------- */
+  /* cada coisa é desenhada em volta de (0,0), com uns 20 de raio */
+  function Q(d, c) { return P(d, c, 2, OUT); }
+  function Tb(d, w, c) { return P(d, 'none', w + 3, OUT) + P(d, 'none', w, c); }
+  function blob(d, c) { return P(d, 'none', 5, OUT) + P(d, c); }
+  var ITEM = {
+    'estrela': Q(S(0, 2, 21), '#ffd21f'),
+    'coração': Q(H(0, 2, 19), '#f0385c'),
+    'maçã': Q('M0 -8 Q14 -18 18 -2 Q20 16 6 18 Q0 15 -6 18 Q-20 16 -18 -2 Q-14 -18 0 -8 Z', '#e5304d') + P('M0 -8 Q1 -16 5 -20', 'none', 3, '#7a4a2e') + Q(E(8, -16, 7, 3.5, -25), '#5cb85c') + P('M-10 -4 Q-9 -9 -5 -10', 'none', 3, 'rgba(255,255,255,.6)'),
+    'bola': Q(E(0, 0, 18, 18), '#2878c8') + P('M-18 0 H18 M0 -18 Q10 0 0 18', 'none', 3, '#fff'),
+    'peixe': Q('M-14 0 Q0 -16 14 -3 L22 -12 V12 L14 3 Q0 16 -14 0 Z', '#ff8a3c') + P(E(-7, -2, 2.5, 2.5), INK) + P('M0 -8 Q4 0 0 8', 'none', 2, '#e0661c'),
+    'flor': Q(F(0, 0, 21), '#ff7fb0') + P(E(0, 0, 6, 6), '#ffd84d'),
+    'chave': Q(E(-10, 0, 9, 9), '#ffcf33') + P(E(-10, 0, 3.5, 3.5), '#fff') + Q('M-2 -3 H20 V3 H16 V9 H11 V3 H-2 Z', '#ffcf33'),
+    'borboleta': Q(E(-9, -6, 10, 8, 30) + E(9, -6, 10, 8, -30) + E(-7, 8, 7, 6) + E(7, 8, 7, 6), '#b58ae6') + P(E(-9, -6, 3, 3) + E(9, -6, 3, 3), '#ffd84d') + P('M0 -10 V14', 'none', 3.5, INK),
+    'cogumelo': Q('M-6 2 H6 L7 18 H-7 Z', '#fff3dc') + Q('M-20 4 Q-18 -18 0 -18 Q18 -18 20 4 Z', '#e8343c') + P(E(-8, -7, 3, 3) + E(6, -10, 3, 3) + E(10, -2, 2.5, 2.5), '#fff'),
+    'lápis': '<g transform="rotate(-40)">' + Q('M-16 -5 H12 V5 H-16 Z', '#ffd21f') + Q('M12 -5 L22 0 L12 5 Z', '#f6d2a6') + Q('M-21 -5 H-16 V5 H-21 Z', '#ff9db8') + '</g>',
+    'cenoura': Q('M-6 -10 Q0 -14 6 -10 L1 20 Q0 22 -1 20 Z', '#ff8a1f') + P('M-3 -2 H0 M-2 6 H1', 'none', 1.5, '#c9650f') + Q('M-2 -11 L-8 -22 L0 -14 L4 -23 L3 -11 Z', '#4caf50'),
+    'sorvete': Q('M-10 -2 L0 20 L10 -2 Z', '#e9a552') + Q(E(0, -8, 12, 11), '#ff9db8') + P(E(0, -20, 3.5, 3.5), '#e8343c'),
+    'balão': P('M0 14 Q4 20 -2 24', 'none', 2, OUT) + Q(E(0, -4, 14, 17), '#e8517a') + P('M-6 -12 Q-4 -16 0 -17', 'none', 3, 'rgba(255,255,255,.7)'),
+    'lua': Q('M6 -18 A19 19 0 1 0 6 18 A22 22 0 0 1 6 -18 Z', '#ffe066'),
+    'coroa': Q('M-18 12 L-20 -12 L-9 0 L0 -18 L9 0 L20 -12 L18 12 Z', '#ffcf33') + P(E(0, 4, 3, 3), '#e8517a'),
+    'sino': Q('M-14 10 Q-14 -16 0 -16 Q14 -16 14 10 H18 V14 H-18 V10 Z', '#ffc21f') + Q(E(0, 17, 4, 4), '#b07a1f'),
+    'xícara': Q('M-15 -8 H11 V6 Q11 16 -2 16 Q-15 16 -15 6 Z', '#6ab7f5') + P('M11 -3 Q20 -3 18 5 Q16 10 10 9', 'none', 3, OUT) + P('M-8 -14 Q-6 -18 -8 -21 M0 -14 Q2 -18 0 -21', 'none', 2, '#9aa6b2'),
+    'banana': Q('M-18 -10 Q-16 16 16 12 Q20 10 18 6 Q-6 8 -10 -12 Z', '#ffd84d'),
+    'joaninha': Q(E(0, 2, 16, 15), '#e8343c') + Q(E(0, -13, 8, 6), '#2b2b3a') + P('M0 -12 V17', 'none', 2, INK) + P(E(-7, -2, 3, 3) + E(7, -2, 3, 3) + E(-7, 9, 3, 3) + E(7, 9, 3, 3), INK),
+    'concha': Q('M0 16 L-18 -2 Q-12 -18 0 -18 Q12 -18 18 -2 Z', '#ffb3a7') + P('M0 16 L-10 -14 M0 16 V-18 M0 16 L10 -14', 'none', 2, '#d9786b'),
+    'guarda-chuva': Q('M-20 0 Q-18 -20 0 -20 Q18 -20 20 0 Q15 -5 10 0 Q5 -5 0 0 Q-5 -5 -10 0 Q-15 -5 -20 0 Z', '#7a4fb5') + P('M0 0 V15 Q0 20 -6 18', 'none', 3, OUT),
+    'meia': Q('M-8 -18 H6 V4 L14 10 Q18 18 8 18 L-6 12 Q-10 8 -8 2 Z', '#6fcf97') + P('M-8 -12 H6', 'none', 4, '#fff'),
+    'patinho': Q(E(-2, 6, 16, 11), '#ffd21f') + Q(E(6, -8, 9, 9), '#ffd21f') + Q('M14 -9 L22 -6 L14 -4 Z', '#ff8a1f') + P(E(8, -10, 2, 2), INK),
+    'folha': Q('M-16 14 Q-20 -14 16 -16 Q18 12 -16 14 Z', '#4caf50') + P('M-14 12 L10 -10', 'none', 2, '#2f7a33'),
+    'ursinho': Q(E(0, 12, 11, 9), '#c98e66') + Q(E(-10, -14, 6, 6) + E(10, -14, 6, 6), '#c98e66') + Q(E(0, -4, 13, 12), '#c98e66') + P(E(-10, -14, 3, 3) + E(10, -14, 3, 3), '#f6e1c8') + P(E(-4, -6, 1.8, 2.2) + E(4, -6, 1.8, 2.2), INK) + P(E(0, 0, 5, 3.5), '#f6e1c8') + P(E(0, -1, 2, 1.5), INK),
+    'carrinho': Q('M-20 4 V-4 L-12 -6 L-6 -14 H8 L14 -6 L20 -4 V4 Z', '#e8343c') + P('M-4 -12 H6 L10 -6 H-6 Z', '#bfe8ff') + Q(E(-11, 6, 5, 5) + E(11, 6, 5, 5), '#2b2b3a') + P(E(-11, 6, 2, 2) + E(11, 6, 2, 2), '#c9d3dc'),
+    'dado': Q('M-10 -14 H10 Q14 -14 14 -10 V10 Q14 14 10 14 H-10 Q-14 14 -14 10 V-10 Q-14 -14 -10 -14 Z', '#fff') + P(E(-7, -7, 2.5, 2.5) + E(0, 0, 2.5, 2.5) + E(7, 7, 2.5, 2.5), INK),
+    'pião': Q('M-16 -6 Q0 -16 16 -6 L0 18 Z', '#5aa9f0') + P('M-12 -3 Q0 -9 12 -3', 'none', 3, '#ffd84d') + Q('M-2 -18 H2 V-10 H-2 Z', '#8a5a33'),
+    'robô': Q('M-12 -4 H12 V16 H-12 Z', '#9aa6b2') + Q('M-10 -18 H10 V-4 H-10 Z', '#c9d3dc') + P(E(-4, -11, 2.5, 2.5) + E(4, -11, 2.5, 2.5), '#3aa0d8') + P('M0 -18 V-23', 'none', 2, OUT) + P(E(0, -24, 2.5, 2.5), '#e8343c') + P('M-5 3 H5 V9 H-5 Z', '#ffd84d'),
+    'dinossauro': Q('M-18 12 Q-16 -4 -2 -4 Q6 -4 8 -14 Q10 -20 18 -18 Q22 -14 16 -10 Q12 -8 12 2 Q14 10 18 14 H8 V8 H-6 V14 H-12 V10 Q-18 16 -22 14 Z', '#6fcf97') + Q('M-12 -3 L-9 -9 L-5 -4 L-2 -10 L2 -5 Z', '#2f9e55') + P(E(14, -15, 1.6, 1.6), INK),
+    'livro': Q('M-16 -12 H16 V14 H-16 Z', '#5aa9f0') + P('M0 -12 V14', 'none', 2, OUT) + P('M-12 -6 H-4 M-12 -1 H-4 M4 -6 H12 M4 -1 H12', 'none', 2, '#fff'),
+    'ovo': Q(E(0, 2, 13, 17), '#fffaf0') + P('M-6 -8 Q-4 -12 0 -13', 'none', 3, '#e9dfc9'),
+    'queijo': Q('M-18 12 V-2 L16 -14 L18 12 Z', '#ffd84d') + P(E(-8, 4, 3, 3) + E(6, 0, 3.5, 3.5) + E(5, 8, 2, 2), '#e8b800'),
+    'pão': '<g transform="rotate(-20)">' + Q('M-20 0 Q-20 -9 0 -9 Q20 -9 20 0 Q20 9 0 9 Q-20 9 -20 0 Z', '#e9a552') + P('M-10 -6 L-6 4 M-1 -6 L3 4 M8 -6 L12 4', 'none', 2.5, '#c07a33') + '</g>',
+    'morango': Q('M0 18 Q-16 6 -14 -6 Q-10 -12 0 -10 Q10 -12 14 -6 Q16 6 0 18 Z', '#e8343c') + P(E(-6, -2, 1.3, 2) + E(4, -2, 1.3, 2) + E(-2, 6, 1.3, 2) + E(6, 6, 1.3, 2) + E(-1, 12, 1.3, 2), '#ffe066') + Q('M-10 -10 L-4 -16 L0 -11 L4 -16 L10 -10 Z', '#4caf50'),
+    'uva': Q(E(-7, -6, 6, 6) + E(5, -6, 6, 6) + E(-1, 3, 6, 6) + E(-10, 4, 5, 5) + E(9, 4, 5, 5) + E(-4, 12, 5, 5) + E(5, 12, 5, 5), '#9b5fc8') + P('M0 -12 Q2 -18 6 -20', 'none', 2.5, '#7a4a2e'),
+    'tomate': Q(E(0, 3, 17, 15), '#e8343c') + Q('M-8 -11 L0 -8 L8 -11 L4 -6 L0 -9 L-4 -6 Z', '#4caf50') + P('M-10 -2 Q-8 -6 -4 -7', 'none', 3, 'rgba(255,255,255,.55)'),
+    'pera': Q('M0 -14 Q8 -14 8 -2 Q18 6 12 16 Q0 22 -12 16 Q-18 6 -8 -2 Q-8 -14 0 -14 Z', '#b5d64a') + P('M0 -14 L2 -20', 'none', 3, '#7a4a2e'),
+    'cupcake': Q('M-12 2 L-9 18 H9 L12 2 Z', '#5aa9f0') + P('M-6 4 L-5 16 M0 4 V16 M6 4 L5 16', 'none', 1.5, 'rgba(0,0,0,.2)') + Q('M-14 3 Q-16 -6 -8 -8 Q-4 -16 4 -12 Q14 -12 14 3 Z', '#ff9db8') + P(E(0, -15, 3.5, 3.5), '#e8343c'),
+    'colher': '<g transform="rotate(30)">' + Q(E(0, -10, 7, 10), '#c9d3dc') + Q('M-2 0 H2 V20 H-2 Z', '#c9d3dc') + '</g>',
+    'pipa': P('M0 18 Q-6 24 0 28 Q6 32 0 36', 'none', 2, OUT) + Q('M0 -20 L14 0 L0 18 L-14 0 Z', '#ff5f93') + P('M0 -20 V18 M-14 0 H14', 'none', 2, OUT),
+    'passarinho': Q('M-14 0 L-22 -6 L-20 4 Z', '#5aa9f0') + Q(E(0, 2, 14, 11), '#5aa9f0') + Q(E(8, -6, 8, 8), '#5aa9f0') + Q('M15 -7 L21 -5 L15 -3 Z', '#ff9d42') + P(E(10, -8, 1.8, 1.8), INK) + P('M-8 0 Q0 -4 4 4', 'none', 2, OUT),
+    'óculos': P(E(-9, 0, 8, 7) + E(9, 0, 8, 7), 'rgba(30,30,50,.85)', 2.5, '#e8343c') + P('M-1 -1 H1 M-17 -2 L-21 -6 M17 -2 L21 -6', 'none', 2.5, '#e8343c'),
+    'estrela-do-mar': Q(S(0, 2, 21), '#ff8a5c') + P(E(0, 1, 2, 2) + E(0, -8, 1.6, 1.6) + E(-8, -1, 1.6, 1.6) + E(8, -1, 1.6, 1.6), '#ffd0b0'),
+    'polvo': Tb('M-12 2 Q-16 12 -10 18 M-5 4 Q-6 14 -2 20 M5 4 Q6 14 2 20 M12 2 Q16 12 10 18', 3.5, '#b58ae6') + Q('M-14 4 Q-16 -18 0 -18 Q16 -18 14 4 Z', '#b58ae6') + P(E(-5, -6, 2.5, 3) + E(5, -6, 2.5, 3), INK),
+    'caranguejo': P('M-12 10 L-18 16 M-8 12 L-12 18 M12 10 L18 16 M8 12 L12 18', 'none', 2.5, '#c2272f') + Q(E(-17, -8, 5, 6) + E(17, -8, 5, 6), '#e8343c') + Q(E(0, 4, 15, 10), '#e8343c') + P('M-4 -4 V-10 M4 -4 V-10', 'none', 2, OUT) + P(E(-4, -11, 2.5, 2.5) + E(4, -11, 2.5, 2.5), '#fff', 1.5, OUT),
+    'tartaruga': Q(E(15, 0, 6, 5), '#7cc34f') + Q(E(-10, 10, 4, 4) + E(8, 10, 4, 4), '#7cc34f') + Q('M-16 6 Q-14 -14 0 -14 Q14 -14 16 6 Z', '#3f9e48') + P('M-8 -6 L0 -10 L8 -6 L6 3 H-6 Z', 'none', 1.5, '#2f7a33') + P(E(17, -1, 1.3, 1.3), INK),
+    'âncora': Tb('M0 -12 V16 M-14 6 Q-12 18 0 18 Q12 18 14 6 M-8 -6 H8', 3.5, '#9aa6b2') + P(E(0, -16, 4, 4), 'none', 5.5, OUT) + P(E(0, -16, 4, 4), 'none', 3, '#9aa6b2'),
+    'água-viva': Tb('M-8 2 Q-10 10 -6 18 M0 2 Q2 10 -2 20 M8 2 Q10 10 6 18', 2.5, '#ff9db8') + Q('M-14 0 Q-14 -18 0 -18 Q14 -18 14 0 Q7 3 0 0 Q-7 3 -14 0 Z', '#ffb3d6'),
+    'galinha': Q('M-16 0 L-20 -10 L-12 -4 Z', '#fff') + Q(E(-2, 4, 14, 12), '#fff') + Q(E(8, -8, 8, 8), '#fff') + Q('M4 -15 L6 -20 L9 -16 L12 -19 L12 -14 Z', '#e8343c') + Q('M15 -9 L21 -7 L15 -5 Z', '#ffb020') + P(E(10, -9, 1.6, 1.6), INK) + P('M-4 16 V21 M2 16 V21', 'none', 2, '#ffb020'),
+    'pintinho': P('M-4 15 V20 M4 15 V20', 'none', 2, '#ff9d42') + Q(E(0, 2, 14, 14), '#ffe066') + Q('M-3 0 L0 5 L3 0 Z', '#ff9d42') + P(E(-5, -4, 1.8, 1.8) + E(5, -4, 1.8, 1.8), INK) + P('M-2 -12 Q0 -18 2 -12', 'none', 2, OUT),
+    'abóbora': Q(E(-8, 4, 10, 13) + E(8, 4, 10, 13), '#ff9d42') + Q(E(0, 4, 9, 14), '#ffa94d') + Q('M-2 -10 L-1 -18 L3 -17 L2 -10 Z', '#5a8a33'),
+    'ferradura': Tb('M-12 14 V-2 Q-12 -16 0 -16 Q12 -16 12 -2 V14', 7, '#9aa6b2') + P(E(-12, 6, 1.5, 1.5) + E(12, 6, 1.5, 1.5) + E(-10, -8, 1.5, 1.5) + E(10, -8, 1.5, 1.5), INK),
+    'regador': P('M-12 -2 Q-22 4 -12 12', 'none', 3, OUT) + P('M8 8 L19 -6', 'none', 4, OUT) + Q('M-12 -6 H8 V16 H-12 Z', '#5aa9f0') + Q('M16 -10 L24 -4 L19 -1 Z', '#5aa9f0'),
+    'foguete': '<g transform="rotate(30)">' + Q('M-8 2 L-14 14 L-8 10 Z M8 2 L14 14 L8 10 Z', '#e8343c') + Q('M-5 10 L0 21 L5 10 Z', '#ffb020') + Q('M0 -22 Q10 -10 8 10 H-8 Q-10 -10 0 -22 Z', '#fff') + Q(E(0, -6, 4.5, 4.5), '#5ec8e8') + '</g>',
+    'ET': P('M-6 -14 L-10 -22 M6 -14 L10 -22', 'none', 2, OUT) + P(E(-10, -22, 2.5, 2.5) + E(10, -22, 2.5, 2.5), '#ffd84d', 1.5, OUT) + Q(E(0, 0, 13, 16), '#7cdc6a') + P(E(-5, -2, 4, 5) + E(5, -2, 4, 5), INK) + P(E(-4, -4, 1.4, 1.4) + E(6, -4, 1.4, 1.4), '#fff') + P('M-4 8 Q0 11 4 8', 'none', 2, INK),
+    'planeta': Q(E(0, 0, 14, 14), '#f2a65a') + P('M-12 -4 Q0 -8 12 -2', 'none', 2.5, '#d9843a') + Tb('M-24 4 Q0 14 24 -4', 3, '#ffd8a8'),
+    'cometa': P('M2 -2 L-20 18 M6 0 L-14 22 M-2 -6 L-22 12', 'none', 3.5, '#ffe9a0') + Q(S(6, -6, 13), '#ffd84d'),
+    'satélite': Q('M-21 -5 H-8 V5 H-21 Z M8 -5 H21 V5 H8 Z', '#5a8ad8') + P('M-21 0 H21', 'none', 1.2, OUT) + Q('M-6 -7 H6 V7 H-6 Z', '#c9d3dc') + P('M0 -7 V-14', 'none', 2, OUT) + Q(E(0, -16, 5, 3), '#c9d3dc'),
+    'floco de neve': Tb('M0 -18 V18 M-16 -9 L16 9 M-16 9 L16 -9 M-4 -14 L0 -10 L4 -14 M-4 14 L0 10 L4 14', 3, '#8fd0f5'),
+    'pinguim': Q(E(-5, 20, 5, 2.5) + E(5, 20, 5, 2.5), '#ff9d42') + Q(E(0, 4, 13, 16), '#2b2b3a') + P(E(0, 8, 8, 11), '#fff') + P(E(-4, -8, 2.6, 2.6) + E(4, -8, 2.6, 2.6), '#fff') + P(E(-4, -8, 1.2, 1.2) + E(4, -8, 1.2, 1.2), INK) + Q('M-3 -4 L0 0 L3 -4 Z', '#ff9d42'),
+    'luva': Q('M-10 -16 Q-10 -20 -2 -20 Q8 -20 8 -12 V2 Q12 -4 16 2 Q16 10 8 14 V18 H-10 Z', '#e8517a') + P('M-10 12 H8', 'none', 4, '#fff'),
+    'gorro': Q(E(0, -15, 5, 5), '#fff') + Q('M-16 8 Q-16 -14 0 -14 Q16 -14 16 8 Z', '#5aa9f0') + P('M-8 -10 V8 M0 -14 V8 M8 -10 V8', 'none', 1.5, 'rgba(0,0,0,.18)') + Q('M-18 6 H18 V14 H-18 Z', '#fff'),
+    'presente': Q('M-14 -8 H14 V16 H-14 Z', '#b58ae6') + P('M0 -8 V16 M-14 4 H14', 'none', 4, '#ffd84d') + Q(E(-5, -11, 6, 4) + E(5, -11, 6, 4), '#ffd84d'),
+    'pinha': Q(E(0, 2, 11, 16), '#a8703f') + P('M-10 -4 L0 2 L10 -4 M-10 6 L0 12 L10 6 M-6 -12 L0 -8 L6 -12', 'none', 1.5, '#7a4a2e'),
+    'baldinho': P('M-13 -8 Q0 -26 13 -8', 'none', 2, OUT) + Q('M-13 -8 H13 L10 16 H-10 Z', '#ff9d42') + P('M-12 -2 H12', 'none', 3, 'rgba(255,255,255,.6)'),
+    'chinelo': '<g transform="rotate(-20)">' + Q(E(0, 0, 10, 19), '#5ec8e8') + P('M-8 -6 Q0 2 8 -6 M0 -2 V-12', 'none', 3, '#ff5f93') + '</g>',
+    'picolé': Q('M-2 10 H2 V22 H-2 Z', '#e9c08a') + Q('M-10 12 V-12 Q-10 -20 0 -20 Q10 -20 10 -12 V12 Z', '#ff7fb0') + P('M-10 -2 H10', 'none', 4, '#fff3b0'),
+    'boné': Q('M4 2 H24 Q24 8 16 8 H4 Z', '#e8343c') + Q('M-14 4 Q-14 -14 0 -14 Q14 -14 14 4 Z', '#e8343c') + P(E(0, -14, 2.5, 2), OUT),
+    'milho': Q('M-6 16 Q-10 -4 0 -18 Q10 -4 6 16 Z', '#ffd84d') + P('M-6 -2 H6 M-7 6 H7 M0 -14 V14', 'none', 1.5, '#e8b800') + Q('M-6 16 Q-16 0 -10 -8 Q-6 6 0 18 Z M6 16 Q16 0 10 -8 Q6 6 0 18 Z', '#7cc34f')
+  };
+  function thing(k, x, y, s, r) { return '<g transform="translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + r + ') scale(' + s + ')">' + ITEM[k] + '</g>'; }
+  function sun(x, y) { return P(E(x, y, 26, 26), '#ffd84d', 3, '#ffb020'); }
+  function tufts(x0, x1, y, h, c) { var s = 'M' + x0 + ' ' + y, x; for (x = x0; x < x1; x += 12) { s += ' L' + (x + 4) + ' ' + (y - h + (x % 5) * 2) + ' L' + (x + 8) + ' ' + y + ' L' + (x + 12) + ' ' + (y - h * 0.7) + ' L' + (x + 12) + ' ' + y; } return P(s + ' Z', c, 2, OUT); }
+  function bushD(pts) { return pts.map(function (p) { return E(p[0], p[1], p[2], p[3]); }).join(''); }
+  function berry(pts, c) { return pts.map(function (p) { return P(E(p[0], p[1], 3.5, 3.5), c); }).join(''); }
+  function pine2(x, y, s) { var a = '', i; for (i = 0; i < 3; i++) { var w = (34 - i * 8) * s, t = y - (24 + i * 24) * s, b = y - i * 22 * s; a += P('M' + f1(x - w) + ' ' + f1(b) + ' L' + x + ' ' + f1(t - 18 * s) + ' L' + f1(x + w) + ' ' + f1(b) + ' Z', '#2f7a52', 2.5, OUT) + P('M' + f1(x - w * 0.5) + ' ' + f1(t + 2 * s) + ' L' + x + ' ' + f1(t - 18 * s) + ' L' + f1(x + w * 0.5) + ' ' + f1(t + 2 * s) + ' Q' + x + ' ' + f1(t + 8 * s) + ' ' + f1(x - w * 0.5) + ' ' + f1(t + 2 * s) + ' Z', '#fff'); } return P('M' + (x - 6) + ' ' + y + ' h12 v' + f1(14 * s) + ' h-12 Z', '#8a5a33', 2, OUT) + a; }
+  function stripes(x0, y0, x1, y1, step, c) { var s = '', x; for (x = x0; x < x1; x += step) { s += 'M' + x + ' ' + y0 + ' V' + y1 + ' '; } return P(s, 'none', 2, c); }
+
+  /* cenas: [fundo, partes]; cada parte = [atrás, lugares [x, y, tamanho, escondido 0-2], na frente] */
+  var SCENES = [
+    { n: 'Quarto', pool: ['ursinho', 'carrinho', 'bola', 'livro', 'meia', 'coroa', 'estrela', 'patinho', 'robô', 'dinossauro', 'lápis', 'balão', 'dado', 'pião', 'chave', 'óculos', 'presente', 'boné'],
+      bg: '<rect width="400" height="400" fill="#ffe3ef"/>' + many(60, function (i) { return P(S((i % 10) * 42 + (Math.floor(i / 10) % 2) * 21 + 10, Math.floor(i / 10) * 46 + 20, 4), '#ffc4dc'); }) + '<rect y="290" width="400" height="110" fill="#e6b98a"/>' + many(8, function (i) { return P('M' + i * 52 + ' 290 V400', 'none', 2, '#d4a473'); }) + P('M0 290 H400', 'none', 6, '#fff') + P(E(190, 362, 150, 30), '#c9a2ef', 3, '#b58ae6') + P(E(190, 362, 120, 22), 'none', 3, '#e6d6ff'),
+      props: [
+        [P('M30 40 H150 V150 H30 Z', '#bfe8ff', 6, '#fff') + P(cloud(110, 80), '#fff') + P('M90 40 V150 M30 95 H150', 'none', 4, '#fff') + P('M22 150 H158 V160 H22 Z', '#fff', 2, OUT), [[122, 134, 0.8, 0], [66, 128, 0.8, 1]],
+          blob('M16 30 H62 Q54 100 66 172 Q44 180 18 172 Z', '#ff9db8') + P('M30 36 Q26 100 32 168 M46 36 Q42 100 50 170', 'none', 2, '#ff7fb0') + P('M10 32 H168', 'none', 5, '#a8703f')],
+        [P('M262 60 H382 V272 H262 Z', '#c98b55', 2.5, OUT) + P('M270 68 H374 V264 H270 Z', '#8a5a33') + P('M270 130 H374 M270 198 H374', 'none', 7, '#c98b55') + P('M262 56 H384', 'none', 7, '#c98b55'), [[296, 113, 0.8, 0], [342, 110, 0.75, 1], [300, 182, 0.8, 1], [354, 182, 0.75, 2], [324, 246, 0.8, 1], [322, 40, 0.75, 0]],
+          Q('M320 112 H372 V120 H320 Z', '#e8517a') + Q('M324 120 H370 V127 H324 Z', '#5aa9f0') + Q('M284 184 H294 V195 H284 Z', '#6fcf97') + Q('M294 186 H304 V195 H294 Z', '#ffd84d') + Q('M304 182 H314 V195 H304 Z', '#e8517a') + Q('M314 185 H324 V195 H314 Z', '#5aa9f0') +
+          Q('M338 178 H368 L364 195 H342 Z', '#ff9d42') + blob(E(378, 170, 6, 10, 20), '#6fcf97') + Q('M298 244 H352 L346 262 H304 Z', '#e9b684') + P('M302 250 H350 M303 256 H348', 'none', 1.5, '#c08a55')],
+        [P('M34 330 H232 V340 H34 Z', 'rgba(0,0,0,.15)') + Q('M20 178 Q20 166 32 166 H44 Q56 166 56 178 V330 H20 Z', '#7a4fb5') + Q('M40 240 H232 V276 H40 Z', '#fff'), [[150, 238, 0.85, 1], [76, 224, 0.8, 2], [112, 324, 0.75, 2]],
+          Q('M40 270 H232 V322 H40 Z', '#fff') + P('M40 322' + many(16, function () { return ' q6 6 12 0'; }), 'none', 2.5, '#ffb3cf') + blob(E(78, 240, 32, 16), '#fff') + P('M60 236 Q78 232 96 236', 'none', 2, '#e0e0ea') +
+          Q('M96 246 Q164 234 234 246 V300 H96 Z', '#6ab7f5') + berry([[120, 262], [150, 270], [180, 258], [210, 272], [134, 286], [196, 290]], '#fff') + P('M226 330 V344 M44 330 V344', 'none', 6, '#8a5a33')],
+        [Q('M252 304 L258 282 H346 L352 304 Z', '#c9a2ef') + Q('M256 300 H346 V312 H256 Z', '#5b3a8a'), [[284, 304, 0.85, 1], [324, 302, 0.85, 1]],
+          Q('M250 308 H352 V374 H250 Z', '#b58ae6') + P('M250 322 H352', 'none', 3, '#fff') + P(S(300, 348, 12), '#ffd84d', 2, OUT) + P(H(270, 350, 7) + H(330, 350, 7), '#ff7fb0')],
+        ['', [[178, 352, 0.85, 0], [86, 374, 0.8, 0], [372, 386, 0.75, 0]], '']
+      ] },
+    { n: 'Cozinha', pool: ['maçã', 'banana', 'cenoura', 'xícara', 'sorvete', 'colher', 'ovo', 'queijo', 'pão', 'morango', 'uva', 'tomate', 'pera', 'cupcake', 'peixe', 'milho', 'abóbora', 'chave'],
+      bg: '<rect width="400" height="400" fill="#fff8e6"/>' + many(14, function (i) { return P('M0 ' + i * 26 + ' H400 M' + i * 30 + ' 0 V210', 'none', 1.5, '#ecdcb8'); }) + P('M250 30 H380 V130 H250 Z', '#bfe8ff', 6, '#fff') + P('M315 30 V130', 'none', 4, '#fff') +
+        P('M0 210 H400 V320 H0 Z', '#d9a46f') + P('M0 204 H400 V216 H0 Z', '#efe6da', 2, OUT) + P('M140 222 V316 M260 222 V316', 'none', 2.5, '#a8703f') + P(E(130, 270, 3, 3) + E(270, 270, 3, 3), '#7a4a2e') +
+        '<rect y="320" width="400" height="80" fill="#f2f2f2"/>' + many(10, function (i) { return '<rect x="' + i * 40 + '" y="' + (320 + (i % 2) * 20) + '" width="40" height="20" fill="#cfd8e3"/><rect x="' + i * 40 + '" y="' + (360 + (i % 2) * 20) + '" width="40" height="20" fill="#cfd8e3"/>'; }),
+      props: [
+        [P('M30 30 H180 V124 H30 Z', '#7a4a2e', 2.5, OUT) + P('M30 78 H180', 'none', 5, '#c98b55'), [[60, 60, 0.7, 0], [104, 60, 0.7, 1], [62, 106, 0.7, 0], [108, 106, 0.7, 2]],
+          Q('M104 28 H182 V126 H104 Z', '#d9a46f') + P(E(114, 78, 3, 3), '#7a4a2e') + P('M110 36 H176 V118 H110 Z', 'none', 2, '#c08a55')],
+        [P(E(100, 192, 48, 8), '#3a7cc0'), [[80, 188, 0.8, 1], [118, 186, 0.8, 1]],
+          Q('M50 192 Q100 236 150 192 Z', '#5aa9f0') + P('M66 206 Q100 222 134 206', 'none', 2, '#fff')],
+        [Q('M180 194 H240 V204 H180 Z', '#e9b684'), [[210, 180, 0.8, 0]], ''],
+        [P(E(300, 166, 40, 8), '#3a3a4a'), [[300, 168, 0.8, 2]],
+          Q('M262 166 H338 V200 Q300 210 262 200 Z', '#e8517a') + P('M256 176 H262 M338 176 H344', 'none', 6, OUT) + P(E(300, 166, 40, 8), 'none', 3, OUT) + P('M276 178 Q300 184 324 178', 'none', 3, 'rgba(255,255,255,.5)')],
+        ['', [[368, 186, 0.7, 1]], Q('M350 168 H388 V204 H350 Z', 'rgba(220,240,255,.55)') + Q('M346 160 H392 V168 H346 Z', '#c98b55') + P('M356 174 V198', 'none', 3, 'rgba(255,255,255,.8)')],
+        [P('M150 226 H250 V246 H150 Z', '#7a4a2e'), [[200, 236, 0.75, 1]], Q('M146 240 H254 V272 H146 Z', '#e9b684') + P(E(200, 256, 10, 3), '#7a4a2e')],
+        [Q('M30 296 H210 V306 H30 Z', '#b07a4a'), [[64, 282, 0.8, 0], [150, 284, 0.75, 1], [96, 372, 0.8, 1]],
+          Q('M158 252 H196 V296 H158 Z', '#ffd84d') + P('M164 262 H190 M164 270 H184', 'none', 2.5, '#e8343c') + P(S(176, 284, 6), '#e8343c') +
+          Q('M24 298 H216 V364 Q200 352 180 364 Q160 352 140 364 Q120 352 100 364 Q80 352 60 364 Q40 352 24 364 Z', '#ff7f9a') + P('M24 316 H216 M24 336 H216 M60 298 V360 M100 298 V360 M140 298 V360 M180 298 V360', 'none', 4, 'rgba(255,255,255,.55)')],
+        [P(E(334, 344, 46, 8), '#7a4a2e'), [[314, 340, 0.8, 1], [354, 338, 0.8, 1]],
+          Q('M284 346 H386 L376 394 H294 Z', '#d9a46f') + P('M286 360 H384 M288 374 H380', 'none', 2, '#a8703f') + stripes(300, 348, 384, 392, 14, '#a8703f')],
+        ['', [[240, 374, 0.8, 0]], '']
+      ] },
+    { n: 'Parque', pool: ['bola', 'balão', 'pipa', 'borboleta', 'joaninha', 'patinho', 'flor', 'folha', 'sorvete', 'cogumelo', 'passarinho', 'boné', 'óculos', 'maçã', 'picolé', 'livro', 'guarda-chuva', 'ursinho', 'carrinho'],
+      bg: '<rect width="400" height="400" fill="#bfe8ff"/>' + sun(214, 44) + P('M0 190 Q90 140 190 176 Q290 140 400 176 V400 H0 Z', '#a6dc8f') + P('M0 210 Q120 188 230 206 Q320 192 400 206 V400 H0 Z', '#8fd37e') + P('M140 400 Q170 300 210 206 L232 206 Q210 300 224 400 Z', '#ead2a4'),
+      props: [
+        ['', [[346, 62, 0.75, 1, ['balão', 'pipa', 'passarinho', 'borboleta']]], blob(E(310, 70, 30, 18) + E(286, 76, 22, 14) + E(336, 78, 22, 14), '#fff')],
+        ['', [[134, 74, 0.8, 1, ['pipa', 'passarinho', 'borboleta', 'balão', 'folha', 'maçã', 'bola', 'joaninha']], [92, 60, 0.8, 2, ['pipa', 'passarinho', 'borboleta', 'balão', 'folha', 'maçã', 'bola', 'joaninha']], [56, 232, 0.8, 1]],
+          Q('M58 272 L64 130 H84 L90 272 Z', '#8a5a33') + P('M70 200 Q74 214 70 230', 'none', 2, '#6a4020') + blob(E(72, 102, 60, 46) + E(32, 130, 34, 28) + E(114, 130, 34, 28), '#4caf50') + berry([[50, 92], [86, 80], [102, 116], [60, 124], [30, 130]], '#e8343c')],
+        [Q('M280 222 H382 V250 H280 Z', '#b07a4a') + P('M280 232 H382', 'none', 2, '#8a5a33') + Q('M274 262 H388 V272 H274 Z', '#c98b55') + P('M286 272 V300 M376 272 V300 M290 250 V262 M372 250 V262', 'none', 6, '#8a5a33'), [[324, 246, 0.85, 0]], ''],
+        [P(E(270, 320, 62, 20), '#5fb3e8', 3, '#3a8cc0'), [[250, 314, 0.8, 1], [298, 324, 0.75, 2]],
+          P('M208 320 A62 20 0 0 0 332 320 Z', '#5fb3e8') + P('M226 326 Q240 322 254 326 M280 332 Q296 328 312 332', 'none', 2.5, '#bfe8ff') + P(E(270, 320, 62, 20), 'none', 3, '#3a8cc0')],
+        ['', [[58, 266, 0.8, 1], [112, 290, 0.8, 2], [152, 308, 0.75, 1]],
+          blob(bushD([[40, 316, 40, 30], [100, 314, 44, 32], [70, 296, 36, 28], [136, 326, 28, 22], [20, 330, 30, 20]]), '#3f9e48') + P(F(44, 304, 8) + F(96, 300, 8) + F(128, 322, 7) + F(70, 284, 7), '#ff9db8') + P(E(44, 304, 2.5, 2.5) + E(96, 300, 2.5, 2.5) + E(128, 322, 2.5, 2.5) + E(70, 284, 2.5, 2.5), '#ffd84d')],
+        [P('M158 350 L300 338 L318 392 L148 398 Z', '#ff7f9a', 2, OUT) + P('M186 346 L178 396 M214 344 L210 394 M242 342 L242 394 M270 340 L276 394 M152 366 L306 356 M150 382 L312 372', 'none', 4, 'rgba(255,255,255,.6)') + P(E(264, 348, 28, 7), '#7a4a2e'), [[192, 364, 0.8, 0], [254, 344, 0.75, 1], [278, 342, 0.7, 1]],
+          Q('M234 348 H294 L288 384 H240 Z', '#d9a46f') + P('M236 360 H292 M238 372 H290', 'none', 2, '#a8703f') + P('M238 348 Q264 312 290 348', 'none', 4, '#a8703f')],
+        ['', [[362, 378, 0.8, 2]], tufts(318, 400, 400, 40, '#5faa3f')],
+        ['', [[186, 236, 0.75, 0], [130, 214, 0.7, 0], [262, 198, 0.7, 0]], '']
+      ] },
+    { n: 'Fundo do mar', pool: ['peixe', 'concha', 'estrela-do-mar', 'polvo', 'caranguejo', 'tartaruga', 'âncora', 'água-viva', 'chave', 'coroa', 'bola', 'patinho', 'sino', 'xícara', 'meia', 'chinelo', 'óculos'],
+      bg: '<rect width="400" height="400" fill="#2a7fbf"/><rect width="400" height="160" fill="#3d99d4"/><rect width="400" height="70" fill="#56b2e6"/>' + P('M60 0 L20 320 H70 L100 0 Z M200 0 L180 320 H220 L240 0 Z M330 0 L320 320 H350 L360 0 Z', 'rgba(255,255,255,.08)') +
+        many(14, function (i) { return P(E((i * 89) % 400, 30 + (i * 53) % 260, 2 + i % 4, 2 + i % 4), 'rgba(255,255,255,.35)', 1.5, 'rgba(255,255,255,.7)'); }) + P('M0 326 Q100 304 200 324 Q300 302 400 320 V400 H0 Z', '#f2d59a') + many(10, function (i) { return P(E(20 + i * 40, 350 + (i % 3) * 14, 3, 2), '#d9b874'); }),
+      props: [
+        ['', [[40, 182, 0.8, 1], [58, 252, 0.8, 1]], Tb('M30 330 Q14 290 34 250 Q16 210 36 170 Q20 140 34 110', 10, '#3fa66b') + Tb('M66 330 Q84 290 62 250 Q82 210 64 170', 10, '#2f8f5a')],
+        ['', [[240, 248, 0.75, 1]], Tb('M236 330 Q252 300 236 270 Q250 240 238 214', 9, '#3fa66b')],
+        ['', [[104, 270, 0.8, 1], [168, 296, 0.8, 2]], blob(E(130, 320, 64, 36) + E(100, 302, 34, 26), '#8a8f9e') + P(E(116, 316, 8, 5) + E(150, 330, 6, 4) + E(90, 298, 5, 3), '#6f7484')],
+        [Q('M262 292 L268 252 H352 L358 292 Z', '#8a5a33') + P('M266 290 H354 V300 H266 Z', '#3a2210'), [[292, 290, 0.8, 1], [330, 290, 0.8, 1]],
+          Q('M258 292 H362 V350 H258 Z', '#c98b55') + P('M258 306 H362 M274 292 V350 M346 292 V350', 'none', 5, '#e9b84a') + Q('M302 304 H318 V322 H302 Z', '#ffd84d') + P(E(310, 312, 2.5, 2.5), INK)],
+        ['', [[372, 242, 0.75, 1]], Tb('M366 330 V280 Q366 250 344 236 M366 280 Q384 262 388 228 M366 300 Q352 290 346 270', 9, '#ff7f9a')],
+        [P(E(214, 348, 24, 7), '#f7e7ff', 2, OUT), [[214, 340, 0.6, 1]], Q('M190 346 Q214 368 238 346 Q214 356 190 346 Z', '#e6c3ff') + Q('M190 342 Q200 312 214 310 Q230 312 238 342 Q214 330 190 342 Z', '#e6c3ff')],
+        ['', [[62, 366, 0.8, 2]], P('M0 372 Q60 352 120 370 Q170 384 200 400 H0 Z', '#ead09a', 2, OUT)],
+        ['', [[180, 120, 0.85, 0, ['peixe', 'água-viva', 'polvo', 'tartaruga', 'patinho', 'bola']], [300, 150, 0.8, 0, ['peixe', 'água-viva', 'polvo', 'tartaruga', 'patinho', 'bola']], [210, 220, 0.8, 0], [110, 80, 0.8, 0, ['peixe', 'água-viva', 'polvo', 'tartaruga', 'patinho', 'bola']], [300, 372, 0.8, 0]], '']
+      ] },
+    { n: 'Fazenda', pool: ['ovo', 'cenoura', 'galinha', 'pintinho', 'milho', 'maçã', 'abóbora', 'ferradura', 'regador', 'baldinho', 'flor', 'borboleta', 'joaninha', 'sino', 'patinho', 'cogumelo', 'folha', 'pera', 'tomate'],
+      bg: '<rect width="400" height="400" fill="#bfe8ff"/>' + P(cloud(90, 60), '#fff') + P('M0 190 Q120 150 240 180 Q330 160 400 180 V400 H0 Z', '#a6dc8f') + '<rect y="220" width="400" height="180" fill="#9ad66e"/>' +
+        Q('M238 120 L310 76 L382 120 V232 H238 Z', '#d9443f') + Q('M228 124 L310 70 L392 124 L384 130 L310 82 L236 130 Z', '#8a2f2b') + P('M296 120 H324 V146 H296 Z', '#3a2210', 2, OUT) + P('M288 170 H332 V232 H288 Z', '#3a2210', 2, OUT),
+      props: [
+        ['', [[310, 136, 0.65, 1]], Q('M294 134 H326 V148 H294 Z', '#f2cf5b') + P('M298 140 H322', 'none', 1.5, '#c9a23a')],
+        ['', [[310, 214, 0.8, 1]], Q('M288 214 H332 V232 H288 Z', '#fff4e0') + P('M288 214 L332 232 M332 214 L288 232', 'none', 3, '#d9443f')],
+        ['', [[40, 238, 0.8, 1], [150, 236, 0.8, 1], [196, 200, 0.7, 0]], P('M0 232 H230 M0 254 H230', 'none', 9, '#fff') + P('M0 232 H230 M0 254 H230', 'none', 1.5, 'rgba(0,0,0,.15)') + many(7, function (i) { return Q('M' + (8 + i * 34) + ' 220 L' + (14 + i * 34) + ' 214 L' + (20 + i * 34) + ' 220 V274 H' + (8 + i * 34) + ' Z', '#fff'); })],
+        ['', [[72, 276, 0.8, 1], [126, 318, 0.8, 1], [102, 292, 0.75, 2]], blob('M18 352 Q26 282 75 272 Q120 280 130 352 Z', '#f2cf5b') + P('M40 300 L52 330 M70 290 L74 320 M100 296 L94 330 M60 330 L66 346 M110 330 L104 346', 'none', 2, '#c9a23a')],
+        [P(E(220, 324, 38, 7), '#5fb3e8'), [[220, 320, 0.7, 1]], Q('M180 324 H260 L254 352 H186 Z', '#a8703f') + P('M188 352 V362 M252 352 V362', 'none', 5, '#7a4a2e')],
+        [P(E(342, 306, 42, 8), '#6a4020'), [[322, 304, 0.8, 1], [360, 302, 0.75, 1]],
+          Q('M296 306 H388 L374 340 H306 Z', '#5aa9f0') + P('M372 340 L392 360 M306 340 L300 352', 'none', 5, '#3a3a4a') + Q(E(300, 356, 11, 11), '#3a3a4a') + P(E(300, 356, 4, 4), '#c9d3dc')],
+        ['', [[170, 360, 0.75, 2], [252, 352, 0.75, 1]], many(7, function (i) { var x = 140 + i * 24; return blob(E(x - 7, 378, 9, 16, -25) + E(x + 7, 378, 9, 16, 25) + E(x, 370, 8, 18), i % 2 ? '#4caf50' : '#5cb85c'); }) + P('M132 394 H300', 'none', 8, '#a8703f')],
+        ['', [[200, 284, 0.8, 0], [58, 382, 0.8, 0], [374, 254, 0.75, 0], [380, 384, 0.8, 0]], '']
+      ] },
+    { n: 'Espaço', pool: ['estrela', 'lua', 'foguete', 'ET', 'planeta', 'cometa', 'satélite', 'chave', 'coroa', 'bola', 'balão', 'robô', 'meia', 'óculos', 'sino', 'presente'],
+      bg: '<rect width="400" height="400" fill="#171c44"/>' + many(40, function (i) { return P(E((i * 97) % 400, (i * 61) % 300, 1 + i % 2, 1 + i % 2), '#fff'); }) + P(E(-10, 40, 70, 70), '#3a6fd0') + P('M-10 10 Q20 0 40 20 Q30 50 -10 60', '#4fae6e'),
+      props: [
+        [P('M66 110 A46 12 -12 0 1 154 92', 'none', 6, '#ffd8a8'), [[158, 84, 0.7, 1]], Q(E(110, 104, 36, 36), '#c98ae6') + P('M80 92 Q110 84 140 96 M78 112 Q110 104 142 116', 'none', 4, '#b06ad4') + Tb('M58 118 Q110 136 162 92', 5, '#ffd8a8')],
+        ['', [[214, 66, 0.75, 1]], P(bushD([[200, 70, 40, 18], [230, 60, 30, 16], [176, 64, 26, 14]]), 'rgba(255,150,220,.55)')],
+        ['', [[264, 184, 0.75, 1]], blob(E(246, 196, 26, 20, -20), '#9aa0b4') + P(E(240, 192, 6, 4) + E(254, 204, 4, 3), '#7a8096')],
+        ['', [[300, 250, 0.75, 1]],
+          Q('M340 90 Q384 130 380 250 H300 Q296 130 340 90 Z', '#f0f4f8') + P(E(340, 180, 20, 20), '#1d2350') + Q('M300 220 L276 290 L304 270 Z M380 220 L404 290 L376 270 Z', '#e8343c') + Q('M318 250 H362 L354 280 H326 Z', '#9aa6b2')],
+        ['', [[340, 182, 0.62, 1]], P(E(340, 180, 20, 20), 'rgba(160,220,255,.45)', 5, '#9aa6b2') + P('M328 170 Q334 164 342 164', 'none', 3, 'rgba(255,255,255,.9)')],
+        [P('M0 300 Q100 280 200 296 Q300 280 400 300 V400 H0 Z', '#9aa0b4') + P(E(90, 344, 40, 12), '#5d6276') + P(E(280, 366, 44, 12), '#5d6276'), [[90, 340, 0.8, 1], [280, 362, 0.8, 1], [184, 306, 0.75, 2], [36, 296, 0.7, 1]],
+          P('M50 344 A40 12 0 0 0 130 344 Z', '#b4b9cb', 2, OUT) + P('M236 366 A44 12 0 0 0 324 366 Z', '#b4b9cb', 2, OUT) + blob(E(184, 330, 30, 18), '#7a8096') + blob(E(30, 310, 30, 16), '#7a8096')],
+        ['', [[228, 128, 0.8, 0], [60, 210, 0.8, 0], [150, 240, 0.8, 0], [210, 386, 0.75, 0], [372, 50, 0.7, 0]], '']
+      ] },
+    { n: 'Neve', pool: ['floco de neve', 'pinguim', 'gorro', 'luva', 'meia', 'cenoura', 'xícara', 'presente', 'sino', 'estrela', 'pinha', 'chave', 'bola', 'coroa', 'coração', 'boné'],
+      bg: '<rect width="400" height="400" fill="#d6ecfa"/>' + P('M0 200 L70 110 L130 190 L210 90 L300 190 L360 130 L400 180 V230 H0 Z', '#b8cce0') + P('M50 136 L70 110 L90 136 Z M190 116 L210 90 L232 118 Z', '#fff') + P('M0 220 Q100 190 200 214 Q300 190 400 214 V400 H0 Z', '#fff') + many(36, function (i) { return P(E((i * 73) % 400, (i * 41) % 300, 2.5, 2.5), '#fff'); }),
+      props: [
+        ['', [[30, 254, 0.75, 1], [90, 218, 0.7, 2]], pine2(60, 290, 1.4)],
+        ['', [[126, 254, 0.75, 1]], Q('M120 300 Q120 200 200 200 Q280 200 280 300 Z', '#f4faff') + P('M140 250 H260 M128 276 H272 M170 206 Q160 250 168 300 M230 206 Q240 250 232 300', 'none', 2, '#c6d8ea')],
+        [P('M180 300 V276 Q180 256 200 256 Q220 256 220 276 V300 Z', '#5d7088'), [[200, 286, 0.7, 1]], Q('M172 290 H228 V302 H172 Z', '#f4faff') + P('M180 300 V276 Q180 256 200 256 Q220 256 220 276 V300', 'none', 3, '#c6d8ea')],
+        ['', [[352, 262, 0.75, 1]], blob(E(324, 316, 32, 30) + E(324, 266, 22, 20), '#fff') + P(E(318, 262, 2.5, 2.5) + E(330, 262, 2.5, 2.5) + E(324, 300, 3, 3) + E(324, 316, 3, 3), INK) + Q('M324 268 L342 272 L324 275 Z', '#ff8a1f') + Q('M302 282 H346 V290 H302 Z', '#e8343c') + P('M300 286 L280 270 M348 286 L368 268', 'none', 3, '#8a5a33')],
+        [P(E(150, 340, 50, 14), '#a8d8f0', 2, '#7cbadc'), [[144, 338, 0.65, 1]], P(E(150, 340, 50, 14), 'rgba(200,236,255,.6)') + P('M120 336 L134 330 M160 344 L178 336', 'none', 2.5, '#fff')],
+        ['', [[70, 364, 0.8, 2], [262, 374, 0.8, 1]], blob(E(80, 388, 60, 24) + E(40, 392, 40, 20), '#fff') + blob(E(266, 398, 50, 22), '#fff') + P('M40 380 Q60 372 80 376 M240 386 Q260 380 280 384', 'none', 2, '#c6d8ea')],
+        ['', [[334, 344, 0.7, 0]], P('M292 366 H384 M300 366 Q290 366 292 356', 'none', 5, '#8a5a33') + Q('M298 352 H382 V362 H298 Z', '#e8343c')],
+        ['', [[200, 172, 0.75, 0], [28, 322, 0.8, 0], [372, 222, 0.75, 0], [200, 360, 0.8, 0]], '']
+      ] },
+    { n: 'Praia', pool: ['concha', 'estrela-do-mar', 'caranguejo', 'baldinho', 'óculos', 'sorvete', 'bola', 'chinelo', 'peixe', 'picolé', 'boné', 'patinho', 'chave', 'livro', 'xícara', 'tartaruga'],
+      bg: '<rect width="400" height="400" fill="#9fe3ff"/>' + sun(340, 60) + P(cloud(110, 70), '#fff') + '<rect y="150" width="400" height="90" fill="#3fa9e0"/>' + P('M0 170 H400', 'none', 3, '#bfeaff') + P('M0 228 Q200 214 400 232 V400 H0 Z', '#f7dc9a') + many(12, function (i) { return P(E(20 + (i * 67) % 380, 260 + (i * 31) % 130, 2, 1.5), '#e3c27a'); }),
+      props: [
+        ['', [[80, 206, 0.75, 1, ['bola', 'patinho', 'peixe', 'chinelo', 'tartaruga', 'concha', 'estrela-do-mar']], [300, 210, 0.75, 1, ['bola', 'patinho', 'peixe', 'chinelo', 'tartaruga', 'concha', 'estrela-do-mar']]], P('M0 212' + many(20, function () { return ' q10 -8 20 0'; }) + ' V236 H0 Z', '#5fbde8') + P('M0 212' + many(20, function () { return ' q10 -8 20 0'; }), 'none', 3, '#fff')],
+        [P('M130 130 L140 300', 'none', 5, '#b07a4a') + Q('M112 296 H184 L176 312 H118 Z', '#5aa9f0') + P('M118 296 L108 262', 'none', 5, '#5aa9f0'), [[150, 280, 0.75, 0]], Q('M60 150 Q135 92 210 150 Q172 140 135 150 Q98 140 60 150 Z', '#ff7fa8') + P('M100 144 Q135 102 135 150 M170 144 Q135 102 135 150', 'none', 2.5, '#fff') + P('M118 312 L112 330 M178 312 L184 330', 'none', 4, OUT)],
+        ['', [[250, 288, 0.75, 1], [306, 324, 0.75, 1]], Q('M200 340 V298 H300 V340 Z', '#e9c27a') + Q('M200 300 V262 H208 V270 H216 V262 H226 V300 Z', '#e9c27a') + Q('M274 300 V262 H282 V270 H290 V262 H300 V300 Z', '#e9c27a') + Q('M232 340 V318 Q250 306 268 318 V340 Z', '#c99a4a') + P('M213 262 V240', 'none', 2.5, OUT) + Q('M213 240 L230 246 L213 252 Z', '#e8343c') + P('M206 320 H226 M280 320 H296', 'none', 2, '#c99a4a')],
+        [P('M20 356 L120 340 L130 372 L28 390 Z', '#ffd84d', 2, OUT) + P('M40 352 L48 386 M70 348 L78 382 M100 342 L108 378', 'none', 6, '#ff7fa8'), [[86, 352, 0.75, 0]], ''],
+        [P(E(48, 330, 22, 5), '#7a4a2e'), [[40, 324, 0.7, 1], [60, 326, 0.65, 1]], Q('M24 330 H72 L68 372 H28 Z', '#5ec8e8') + P('M26 344 H70 M27 358 H69', 'none', 4, '#fff') + P('M30 330 Q48 300 66 330', 'none', 3, '#5ec8e8')],
+        ['', [[346, 356, 0.75, 2]], blob('M296 400 Q336 350 392 366 L400 400 Z', '#ecc77f') + P('M360 374 L376 340', 'none', 4, '#e8343c') + Q('M370 340 L384 332 L382 346 Z', '#e8343c')],
+        ['', [[50, 256, 0.75, 1]], blob(E(30, 278, 34, 22) + E(62, 284, 22, 14), '#9aa0aa') + P(E(24, 274, 6, 3), '#bcc2cc')],
+        ['', [[170, 248, 0.8, 0], [200, 382, 0.8, 0], [362, 276, 0.8, 0], [140, 366, 0.75, 0]], '']
+      ] }
+  ];
+  SCENES.forEach(function (sc) {
+    sc.art = sc.bg + sc.props.map(function (p) { return p[0] + p[2]; }).join('');
+    sc.spots = []; sc.props.forEach(function (p, j) { p[1].forEach(function (s) { sc.spots.push({ p: j, x: s[0], y: s[1], s: s[2], h: s[3], ok: s[4] }); }); });
+  });
+  /* nível: quantas coisas, tamanho, giro, distrações, ordem de esconderijo preferida */
+  var ELV = [{ n: 5, z: 1.1, r: 0, d: 4, o: [0, 1, 2] }, { n: 7, z: 0.98, r: 14, d: 7, o: [1, 0, 2] }, { n: 10, z: 0.88, r: 28, d: 99, o: [2, 1, 0] }];
+  function encontrar() {
+    ask.textContent = 'Encontrar'; say('Escolha: fácil, médio ou difícil');
+    var b = [['⭐', 'Fácil'], ['⭐⭐', 'Médio'], ['⭐⭐⭐', 'Difícil']].map(function (l, lv) {
+      var t = el('card lvl', undefined, area), i = el('in', undefined, t); el('', l[0], i); el('', l[1], i);
+      tap(t, function () { pop(); clean(); encCenas(lv); }); return t;
+    });
+    relayout = function () { grid(b, area, false); }; relayout();
+  }
+  function encCenas(lv) {
+    var done = load('enc2-' + lv) || {};
+    ask.textContent = ['Fácil', 'Médio', 'Difícil'][lv]; say('Escolha um lugar');
+    var b = SCENES.map(function (sc, k) {
+      var t = el('card art', undefined, area);
+      t.innerHTML = svg(sc.art + (done[k] ? P(S(366, 36, 28), '#ffd21f', 4, '#fff') : ''));
+      tap(t, function () { pop(); clean(); encPlay(lv, k); }); return t;
+    });
+    relayout = function () { grid(b, area, true, true); }; relayout();
+  }
+  function encPlay(lv, k) {
+    var sc = SCENES[k], cfg = ELV[lv], pool = mix(sc.pool.slice()), sp = mix(sc.spots.slice());
+    sp.sort(function (a, b) { return cfg.o.indexOf(a.h) - cfg.o.indexOf(b.h); });
+    var items = [], extra = [], used = {}, i, j, found = 0, over = false;
+    for (i = 0; i < sp.length; i++) {
+      var s = sp[i], key = null;
+      for (j = 0; j < pool.length && !key; j++) { if (!used[pool[j]] && (!s.ok || s.ok.indexOf(pool[j]) >= 0)) { key = pool[j]; } }
+      if (!key) { continue; }
+      used[key] = 1;
+      var it = { k: key, x: s.x, y: s.y, s: f1(s.s * cfg.z), r: cfg.r ? rnd(cfg.r * 2 + 1) - cfg.r : 0, p: s.p, got: false };
+      if (items.length < cfg.n) { items.push(it); } else if (extra.length < cfg.d) { extra.push(it); }
+    }
+    var all = items.concat(extra), art = sc.bg;
+    sc.props.forEach(function (p, j) {
+      art += p[0] + all.filter(function (it) { return it.p === j; }).map(function (it) { return thing(it.k, it.x, it.y, it.s, it.r); }).join('') + p[2];
+    });
+    var scene = el('abs paper', undefined, area), side = el('abs', undefined, area), btns = [];
+    scene.innerHTML = svg(art + '<g></g>');
+    var marks = scene.firstChild.lastChild;
+    ask.textContent = 'Ache ' + items.length + ' coisas'; say('Encontre as coisas da lista! Algumas estão escondidas.');
+    function icon(b, it) { b.innerHTML = svg(thing(it.k, 50, 50, 2, 0) + (it.got ? P('M20 54 L42 76 L82 28', 'none', 12, '#2f8f4e') : ''), '0 0 100 100'); b.className = 'btn' + (it.got ? ' got' : ''); }
+    items.forEach(function (it) {
+      var b = el('btn', '', side); btns.push(b); icon(b, it);
+      tap(b, function () { pop(); say(it.k); });
+    });
+    var help = el('btn tool', '💡', side); btns.push(help);
+    function flash(it, ms) {
+      var c = addSvg(marks, '<circle cx="' + it.x + '" cy="' + it.y + '" r="' + f1(26 * it.s + 8) + '" fill="none" stroke="#fff" stroke-width="10" opacity=".8"/><circle cx="' + it.x + '" cy="' + it.y + '" r="' + f1(26 * it.s + 8) + '" fill="none" stroke="#ffcf1f" stroke-width="6"/>');
+      later(function () { if (c.parentNode) { c.parentNode.removeChild(c); } }, ms);
+    }
+    tap(help, function () {
+      var left = items.filter(function (it) { return !it.got; }); if (!left.length) { return; }
+      var it = left[rnd(left.length)]; pop(); say('Procure aqui: ' + it.k); flash(it, 1400);
+    });
+    tap(scene, function (px, py) {
+      if (over) { return; }
+      var b = scene.getBoundingClientRect(), u = 400 / b.width, x = (px - b.left) * u, y = (py - b.top) * u, best = null, bd = 1e9;
+      items.forEach(function (it) {
+        var d = Math.sqrt((x - it.x) * (x - it.x) + (y - it.y) * (y - it.y)), tol = Math.max(24 * it.s, 24 * u);
+        if (!it.got && d < tol && d < bd) { bd = d; best = it; }
+      });
+      if (!best) { soft(); return; }
+      best.got = true; found++; good(); say(best.k);
+      /* a coisa achada pula para a frente da cena */
+      addSvg(marks, '<circle cx="' + best.x + '" cy="' + best.y + '" r="' + f1(26 * best.s + 6) + '" fill="#fff" opacity=".75"/>' + thing(best.k, best.x, best.y, best.s, 0) + '<circle cx="' + best.x + '" cy="' + best.y + '" r="' + f1(26 * best.s + 6) + '" fill="none" stroke="#2f9e55" stroke-width="5"/>');
+      icon(btns[items.indexOf(best)], best);
+      if (found === items.length) {
+        over = true; var d = load('enc2-' + lv) || {}; d[k] = 1; save('enc2-' + lv, d);
+        later(function () { win('Você achou tudo!', function () { encPlay(lv, (k + 1) % SCENES.length); }); }, 900);
+      }
+    });
+    relayout = function () { split(scene, side); grid(btns, side, true, true); };
+    relayout();
+  }
+
   var GAMES = [
     { n: 'Memória', pic: '🐼', tile: '#2878c8', bg: '#bfe0f7', run: memoria },
     { n: 'Contar', pic: '🍓', tile: '#2f8f4e', bg: '#cdebc5', run: contar },
@@ -756,14 +1579,17 @@ img.e { display: inline-block; width: 1em; height: 1em; vertical-align: middle; 
     { n: 'Desenhar', pic: '✏️', tile: '#147d7e', bg: '#fffdf7', run: desenhar },
     { n: 'Sudoku', pic: '🐸', tile: '#7a4fb5', bg: '#ddd0f2', run: sudoku },
     { n: 'Colorir', pic: '🎨', tile: '#a8620c', bg: '#ffe9a8', run: colorir },
-    { n: 'Confeitaria', pic: '🎂', tile: '#b03a7a', bg: '#f9cfe0', run: bolo }
+    { n: 'Confeitaria', pic: '🎂', tile: '#b03a7a', bg: '#f9cfe0', run: bolo },
+    { n: 'Looks', icon: function () { return svg(dress('#ffe3ee', 'cor', '#ff5f93', 320, 'puff'), '124 136 152 196'); }, tile: '#d6457e', bg: '#fde2ec', run: looks },
+    { n: 'Encontrar', icon: function () { return svg(P(E(42, 42, 24, 24), 'rgba(220,240,255,.35)', 9, '#fff') + P('M60 60 L84 84', 'none', 13, '#fff'), '0 0 100 100'); }, tile: '#1f7a8c', bg: '#cdeef2', run: encontrar }
   ], tiles = [];
   GAMES.forEach(function (g) {
     var t = el('tile', undefined, $('tiles')), i = el('in', undefined, t);
-    t.style.background = g.tile; el('pic', g.pic, i); el('lab', g.n, i); tiles.push(t);
+    t.style.background = g.tile; var pc = el('pic', g.pic || '', i); el('lab', g.n, i); tiles.push(t);
+    if (g.icon) { pc.innerHTML = '<span style="display:inline-block;width:1em;height:1em;vertical-align:middle">' + g.icon() + '</span>'; }
     tap(t, function () { pop(); open(g); });
   });
-  function layTiles() { grid(tiles, $('tiles'), false); }
+  function layTiles() { grid(tiles, $('tiles'), false, true); }
   layTiles();
   window.addEventListener('resize', function () { layTiles(); if (relayout) { relayout(); } }, false);
 
